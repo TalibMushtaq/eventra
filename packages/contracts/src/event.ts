@@ -56,8 +56,10 @@ export const createEventResponseSchema = z.strictObject({
   event: eventSchema,
 });
 
-/** Lists are returned as a bare array ordered by the server. */
-export const eventsResponseSchema = z.array(eventSchema);
+/** Collections are wrapped so pagination metadata can be added later. */
+export const eventsResponseSchema = z.strictObject({
+  events: z.array(eventSchema),
+});
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type PublicEvent = z.infer<typeof eventSchema>;

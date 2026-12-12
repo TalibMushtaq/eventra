@@ -53,7 +53,7 @@ export function createEventsController(eventsService: EventsService) {
 
       const events = await eventsService.listUpcomingEvents();
 
-      response.status(200).json(events.map(toPublicEvent));
+      response.status(200).json({ events: events.map(toPublicEvent) });
     },
   };
 }
