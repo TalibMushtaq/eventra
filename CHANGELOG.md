@@ -1,3 +1,9 @@
+## [2026-12-13] - Logout and current-session revocation
+**What changed:** Added `POST /api/auth/logout` behind the authentication middleware. The service sets `revokedAt` for only the current session through the repository, clears the `session` cookie with the centralized cookie configuration, and returns `204 No Content`. Tests cover successful logout, cookie clearing, unauthenticated requests, copied-token reuse returning 401, and another session for the same user remaining valid.
+**Why:** Users need to end the current session without signing out other devices, and the client cookie must be cleared consistently with the login cookie.
+**Impact:** Logout revokes one session, clears the cookie, and returns no body. Other sessions remain authenticated. No event endpoints were added.
+**Follow-ups:** None for authentication; continue with the next phase.
+
 ## [2026-12-13] - Current user endpoint
 **What changed:** Added `GET /api/auth/me` behind the authentication middleware, a browser-safe `publicUserSchema` / `meResponseSchema` in `@app/contracts`, repository lookup by user ID, and a service method for the current user. The controller returns only the public user fields and current role; unauthorized sessions return `401 UNAUTHENTICATED`.
 **Why:** Clients need to restore the current session and role without exposing credentials or session material.

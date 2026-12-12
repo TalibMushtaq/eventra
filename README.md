@@ -94,13 +94,16 @@ the guard can verify that client's host.
   public user and role from the shared response contract. Missing, invalid,
   expired, or revoked sessions return `401 UNAUTHENTICATED`. Password hashes,
   token digests, and session tokens are never returned.
+- `POST /api/auth/logout` — requires a valid session, sets `revokedAt` on only
+  the current session, clears the `session` cookie using the centralized config,
+  and returns `204 No Content`. Other sessions for the same user remain valid.
 
 Authentication middleware validates the `session` cookie, loads the current
 user role from the database, and attaches `{ userId, role, sessionId }` to
 `request.auth` for protected routes. Missing or invalid sessions return
 `401 UNAUTHENTICATED`. Admin-only routes add `requireAdmin` after authentication;
 ordinary users receive `403 FORBIDDEN`. Role changes apply on the next request
-without a new login. Logout is not implemented yet.
+without a new login.
 
 Errors use `{ error: { code, message } }` for 400, 401, 403, 404, 409, and 413
 responses. Unexpected failures return a sanitized 500 and are logged without

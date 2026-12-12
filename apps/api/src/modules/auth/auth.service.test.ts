@@ -29,6 +29,8 @@ function createRepository(
       sessions.push(data);
     }),
     findSessionWithUserByTokenHash: vi.fn(),
+    findUserById: vi.fn(),
+    revokeSession: vi.fn(),
   } as unknown as AuthRepository;
 }
 

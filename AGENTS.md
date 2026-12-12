@@ -21,7 +21,10 @@
   changes take effect without a new login.
 - `GET /api/auth/me` uses the authentication middleware and returns the shared
   public-user contract. Never include password hashes, token digests, or session
-  tokens. Logout is not implemented yet.
+  tokens.
+- `POST /api/auth/logout` uses the authentication middleware, revokes only the
+  current session, clears the centralized session cookie, and returns `204`.
+  Other sessions for the same user remain authenticated.
 - Hash params come from config: cheap in `.env.test`, OWASP-or-stronger in
   production.
 - Password length: min 8, max 128 (Zod).
