@@ -12,7 +12,8 @@
     "test:coverage": "dotenv run -f .env.test -- vitest run --coverage",
     "db:migrate": "prisma migrate dev",
     "db:migrate:test": "dotenv run -f .env.test -- prisma migrate deploy",
-    "db:seed": "tsx src/seed/run-admin-seed.ts"
+    "db:seed": "tsx src/seed/run-admin-seed.ts",
+    "db:cleanup:sessions": "tsx src/maintenance/run-expired-session-cleanup.ts"
   },
   "dependencies": {
     "@app/contracts": "workspace:*",
