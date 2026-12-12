@@ -1,4 +1,4 @@
-import { registerSchema } from "@app/contracts";
+import { loginSchema, registerSchema } from "@app/contracts";
 import type { User } from "@prisma/client";
 import type { Request, Response } from "express";
 import { AppError } from "../../errors/app-error.js";
@@ -30,6 +30,13 @@ export function createAuthController(authService: AuthService) {
 
         throw error;
       }
+    },
+
+    async login(request: Request, response: Response): Promise<void> {
+      const input = loginSchema.parse(request.body);
+      const user = await authService.login(input);
+
+      response.status(200).json({ user: toPublicUser(user) });
     },
   };
 }

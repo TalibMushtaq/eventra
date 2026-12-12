@@ -1,4 +1,4 @@
-import type { RegisterInput } from "@app/contracts";
+import type { LoginInput, RegisterInput } from "@app/contracts";
 import type { User } from "@prisma/client";
 import type { AuthRepository } from "./auth.repository.js";
 import type { PasswordHasher } from "./password-hasher.js";
@@ -16,6 +16,18 @@ export function createAuthService(
         email: input.email,
         passwordHash,
       });
+    },
+
+    async login(input: LoginInput): Promise<User> {
+      const user = await authRepository.findUserByEmail(input.email);
+      const passwordMatches =
+        user !== null && (await passwordHasher.verify(input.password, user.passwordHash));
+
+      if (!user || !passwordMatches) {
+        throw new Error("Invalid credentials");
+      }
+
+      return user;
     },
   };
 }

@@ -22,6 +22,10 @@ export function createAuthRepository(db: PrismaClient) {
         throw error;
       }
     },
+
+    async findUserByEmail(email: string): Promise<User | null> {
+      return db.user.findUnique({ where: { email } });
+    },
   };
 }
 
