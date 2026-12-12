@@ -136,8 +136,8 @@ describe("GET /api/events", () => {
     const response = await getEvents(token);
 
     expect(response.status).toBe(200);
-    expect(response.body).toHaveLength(1);
-    expect(response.body[0]).toMatchObject({
+    expect(response.body.events).toHaveLength(1);
+    expect(response.body.events[0]).toMatchObject({
       id: soldOut.id,
       seatsAvailable: 0,
     });
