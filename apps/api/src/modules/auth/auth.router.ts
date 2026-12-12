@@ -6,7 +6,7 @@ import { prisma } from "../../prisma.js";
 
 const PASSWORD_HASH_ROUNDS = 12;
 
-const registerSchema = z.object({
+const registerSchema = z.strictObject({
   name: z.preprocess(
     (value) => (typeof value === "string" ? value.trim() : value),
     z.string().min(1),
