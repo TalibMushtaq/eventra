@@ -32,6 +32,16 @@ export const errorHandler: ErrorRequestHandler = (error, _request, response, nex
     return;
   }
 
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "type" in error &&
+    error.type === "entity.too.large"
+  ) {
+    sendError(response, 413, "PAYLOAD_TOO_LARGE", "Request body is too large.");
+    return;
+  }
+
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === "P2002") {
       sendError(response, 409, "CONFLICT", "A record with those values already exists.");

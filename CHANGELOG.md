@@ -1,3 +1,9 @@
+## [2026-12-13] - Map oversized JSON bodies to 413
+**What changed:** Added a real-app regression test for a JSON body above Express's existing 100 KB limit and mapped body-parser's `entity.too.large` error to `413 PAYLOAD_TOO_LARGE` in the central error handler.
+**Why:** Oversized requests were falling through to the sanitized 500 path even though they are client errors.
+**Impact:** Oversized JSON now returns the standard `{ error: { code, message } }` envelope with status 413. The existing body limit is unchanged.
+**Follow-ups:** None.
+
 ## [2026-12-13] - Function-based API layers
 **What changed:** Replaced the auth controller, service, and repository classes with small factory functions that close over the Prisma client, repository, and password hasher. Reduced the events and bookings modules to route-only placeholders and removed their empty controller/service/repository files. Updated the module guidance in `AGENTS.md` and `README.md`.
 **Why:** These components had no instance state. Plain functions with explicit dependencies are easier to follow and explain, so the change was made before login expanded the API surface. Registration behavior is unchanged.

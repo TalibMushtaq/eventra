@@ -35,7 +35,8 @@
 
 - All HTTP errors use `{ error: { code, message } }`.
 - Throw `AppError` for expected failures at 400, 401, 403, 404, or 409; the
-  central error handler maps it.
+  central error handler maps it. Oversized JSON bodies map to
+  `413 PAYLOAD_TOO_LARGE`.
 - Zod validation and Prisma constraint errors are mapped centrally.
 - Unexpected failures return a sanitized 500 and log only a generic marker,
   without driver, query, or secret details.

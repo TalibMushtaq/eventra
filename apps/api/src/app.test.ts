@@ -79,6 +79,23 @@ describe("app error handling", () => {
     });
   });
 
+  it("returns the standard envelope for oversized JSON bodies", async () => {
+    const response = await request(createApp())
+      .post("/api/auth/register")
+      .set("Origin", trustedOrigin)
+      .set("Content-Type", "application/json")
+      .send({
+        name: "Ada Lovelace",
+        email: "ada@example.com",
+        password: "x".repeat(200_000),
+      });
+
+    expect(response.status).toBe(413);
+    expect(response.body).toEqual({
+      error: { code: "PAYLOAD_TOO_LARGE", message: "Request body is too large." },
+    });
+  });
+
   it("accepts JSON content types with parameters", async () => {
     const response = await request(createApp())
       .post("/does-not-exist")
