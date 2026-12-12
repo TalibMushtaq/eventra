@@ -68,8 +68,11 @@
 ## HTTP security
 
 - Helmet is enabled for baseline security headers.
-- Only `TRUSTED_ORIGINS` are accepted for browser mutations; untrusted origins
-  are rejected with `403`.
+- State-changing requests carrying the `session` cookie must send an explicit
+  trusted `Origin`. Missing, `null`, and untrusted origins return
+  `403 UNTRUSTED_ORIGIN`. Unauthenticated mutations and GET requests are
+  unaffected by the missing-Origin rule. Credentialed CORS remains restricted
+  to `TRUSTED_ORIGINS`.
 - Mutation bodies must use `application/json`; other media types return `415`.
 - Request logs contain only method, path, status, and duration. Never log
   bodies, passwords, cookies, authorization headers, or session tokens.

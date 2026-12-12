@@ -1,3 +1,9 @@
+## [2026-12-13] - Cookie-mutation origin policy
+**What changed:** State-changing requests carrying the `session` cookie now require an explicit trusted `Origin`. Missing, `null`, and foreign origins return `403 UNTRUSTED_ORIGIN`. Unauthenticated mutations may still omit `Origin`, GET requests are unaffected, and credentialed CORS remains restricted to `TRUSTED_ORIGINS`. Added coverage for trusted, missing, null, and foreign origins, unauthenticated mutations, and GET behavior.
+**Why:** Resolve the missing-Origin gap for cookie-authenticated mutations while preserving existing non-browser and read-only behavior.
+**Impact:** Logout and future cookie-authenticated mutations must send a trusted Origin. Existing CORS behavior is unchanged.
+**Follow-ups:** Apply the same middleware to future state-changing routes.
+
 ## [2026-12-13] - Logout and current-session revocation
 **What changed:** Added `POST /api/auth/logout` behind the authentication middleware. The service sets `revokedAt` for only the current session through the repository, clears the `session` cookie with the centralized cookie configuration, and returns `204 No Content`. Tests cover successful logout, cookie clearing, unauthenticated requests, copied-token reuse returning 401, and another session for the same user remaining valid.
 **Why:** Users need to end the current session without signing out other devices, and the client cookie must be cleared consistently with the login cookie.

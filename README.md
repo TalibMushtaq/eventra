@@ -109,10 +109,13 @@ Errors use `{ error: { code, message } }` for 400, 401, 403, 404, 409, and 413
 responses. Unexpected failures return a sanitized 500 and are logged without
 raw error details.
 
-Helmet is enabled, CORS is restricted to `TRUSTED_ORIGINS`, browser mutations
-from untrusted origins return `403`, and mutation bodies must use
-`application/json` or receive `415`. Request logs contain only method, path,
-status, and duration; bodies and sensitive headers are never logged.
+Helmet is enabled, and credentialed CORS is restricted to `TRUSTED_ORIGINS`.
+State-changing requests carrying the `session` cookie must send an explicit
+trusted `Origin`; missing, `null`, and foreign origins return `403`. Unauthenticated
+mutations and GET requests are unaffected by the missing-Origin rule. Mutation
+bodies must use `application/json` or receive `415`. Request logs contain only
+method, path, status, and duration; bodies and sensitive headers are never
+logged.
 
 ## Backend structure
 
