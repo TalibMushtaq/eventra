@@ -93,27 +93,29 @@ describe("POST /api/auth/logout", () => {
     expectUnauthenticated(me);
   });
 
-  it("keeps another session for the same user authenticated", async () => {
+  it("keeps another device signed in with independent cookie jars", async () => {
     const app = createApp();
     await registerUser(app);
-    const firstCookie = await loginUser(app);
-    const secondCookie = await loginUser(app);
-    expect(firstCookie).not.toBe(secondCookie);
+    const firstDevice = request.agent(app);
+    const secondDevice = request.agent(app);
 
-    const logout = await request(app)
+    const firstLogin = await firstDevice
+      .post("/api/auth/login")
+      .send({ email: credentials.email, password: credentials.password });
+    const secondLogin = await secondDevice
+      .post("/api/auth/login")
+      .send({ email: credentials.email, password: credentials.password });
+    expect(firstLogin.status).toBe(200);
+    expect(secondLogin.status).toBe(200);
+
+    const logout = await firstDevice
       .post("/api/auth/logout")
-      .set("Cookie", firstCookie)
       .set("Origin", trustedOrigin);
     expect(logout.status).toBe(204);
 
-    const firstMe = await request(app)
-      .get("/api/auth/me")
-      .set("Cookie", firstCookie);
-    expectUnauthenticated(firstMe);
+    expectUnauthenticated(await firstDevice.get("/api/auth/me"));
 
-    const secondMe = await request(app)
-      .get("/api/auth/me")
-      .set("Cookie", secondCookie);
+    const secondMe = await secondDevice.get("/api/auth/me");
     expect(secondMe.status).toBe(200);
     expect(secondMe.body.user.email).toBe(credentials.email);
 
