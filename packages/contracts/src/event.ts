@@ -40,6 +40,17 @@ export const createEventSchema = z.strictObject({
   capacity: z.number().int().min(1).max(POSTGRES_INTEGER_MAX),
 });
 
+export const updateEventSchema = z.strictObject({
+  eventCode: eventCodeSchema,
+  name: trimmedText(200),
+  venue: trimmedText(200),
+  category: trimmedText(100),
+  startsAt: z.iso.datetime({ offset: true }),
+  // Inventory is absent on purpose: capacity and availability change only
+  // through dedicated operations, and strictObject rejects any attempt.
+  ticketPriceMinor: z.number().int().min(0).max(POSTGRES_INTEGER_MAX),
+});
+
 export const eventSchema = z.strictObject({
   id: z.uuid(),
   eventCode: z.string().min(1),
@@ -52,7 +63,7 @@ export const eventSchema = z.strictObject({
   seatsAvailable: z.number().int().min(0),
 });
 
-export const createEventResponseSchema = z.strictObject({
+export const eventResponseSchema = z.strictObject({
   event: eventSchema,
 });
 
@@ -62,6 +73,7 @@ export const eventsResponseSchema = z.strictObject({
 });
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 export type PublicEvent = z.infer<typeof eventSchema>;
-export type CreateEventResponse = z.infer<typeof createEventResponseSchema>;
+export type EventResponse = z.infer<typeof eventResponseSchema>;
 export type EventsResponse = z.infer<typeof eventsResponseSchema>;

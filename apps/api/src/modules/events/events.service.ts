@@ -1,5 +1,10 @@
-import type { CreateEventInput } from "@app/contracts";
+import type { CreateEventInput, UpdateEventInput } from "@app/contracts";
 import type { Event } from "@prisma/client";
+import {
+  EventAlreadyStartedError,
+  EventHasConfirmedBookingsError,
+  EventNotFoundError,
+} from "./events.errors.js";
 import type { EventsRepository } from "./events.repository.js";
 
 export function createEventsService(eventsRepository: EventsRepository) {
@@ -26,6 +31,52 @@ export function createEventsService(eventsRepository: EventsRepository) {
       // single instant; the repository compares with a strict greater-than,
       // so an event at that exact instant counts as started.
       return eventsRepository.findUpcomingEvents(new Date());
+    },
+
+    async updateEvent(eventId: string, input: UpdateEventInput): Promise<Event> {
+      const startsAt = new Date(input.startsAt);
+
+      return eventsRepository.transaction(async (tx) => {
+        // Lock before reading so concurrent mutations queue, and so future
+        // booking transactions contend on the same row.
+        await tx.lockEventForUpdate(eventId);
+
+        const event = await tx.findEventById(eventId);
+
+        // Archived rows are treated as gone: their codes stay reserved, but
+        // they are not editable through the API.
+        if (!event || event.deletedAt !== null) {
+          throw new EventNotFoundError();
+        }
+
+        const now = Date.now();
+        const startsAtChanged = startsAt.getTime() !== event.startsAt.getTime();
+
+        // A started event must never return to discovery by moving its start
+        // forward; edits that leave the start alone stay possible.
+        if (
+          startsAtChanged &&
+          event.startsAt.getTime() <= now &&
+          startsAt.getTime() > now
+        ) {
+          throw new EventAlreadyStartedError();
+        }
+
+        // Moving the start after a confirmed sale would silently shift the
+        // cancellation deadline, so refuse it while the event is upcoming too.
+        if (startsAtChanged && (await tx.countConfirmedBookings(eventId)) > 0) {
+          throw new EventHasConfirmedBookingsError();
+        }
+
+        return tx.updateEvent(eventId, {
+          eventCode: input.eventCode,
+          name: input.name,
+          venue: input.venue,
+          category: input.category,
+          startsAt,
+          ticketPriceMinor: input.ticketPriceMinor,
+        });
+      });
     },
   };
 }

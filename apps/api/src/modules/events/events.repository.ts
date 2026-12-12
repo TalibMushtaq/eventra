@@ -1,6 +1,8 @@
 import { Prisma, type Event, type PrismaClient } from "@prisma/client";
 import { EventCodeInUseError } from "./events.errors.js";
 
+type TransactionClient = Prisma.TransactionClient;
+
 export interface CreateEventData {
   eventCode: string;
   name: string;
@@ -12,21 +14,47 @@ export interface CreateEventData {
   seatsAvailable: number;
 }
 
-export function createEventsRepository(db: PrismaClient) {
+export interface UpdateEventData {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: string;
+  startsAt: Date;
+  ticketPriceMinor: number;
+}
+
+/**
+ * The unique index on eventCode is the source of truth for inserts and edits,
+ * including codes still held by archived rows.
+ */
+function translatePersistenceError(error: unknown): never {
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+    throw new EventCodeInUseError();
+  }
+
+  throw error;
+}
+
+function createEventQueries(db: TransactionClient) {
   return {
     async createEvent(data: CreateEventData): Promise<Event> {
       try {
         return await db.event.create({ data });
       } catch (error) {
-        // The unique index is the source of truth, so collisions are detected
-        // on insert rather than by a pre-read that could race. Archived rows
-        // keep their code, and they hit the same constraint.
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-          throw new EventCodeInUseError();
-        }
-
-        throw error;
+        translatePersistenceError(error);
       }
+    },
+
+    async updateEvent(id: string, data: UpdateEventData): Promise<Event> {
+      try {
+        return await db.event.update({ where: { id }, data });
+      } catch (error) {
+        translatePersistenceError(error);
+      }
+    },
+
+    async findEventById(id: string): Promise<Event | null> {
+      return db.event.findUnique({ where: { id } });
     },
 
     async findUpcomingEvents(now: Date): Promise<Event[]> {
@@ -37,6 +65,36 @@ export function createEventsRepository(db: PrismaClient) {
         // Equal start instants fall back to id so paging and tests are stable.
         orderBy: [{ startsAt: "asc" }, { id: "asc" }],
       });
+    },
+
+    /**
+     * Lock the event row for the rest of the transaction.
+     *
+     * Parameterized, and taken before reading state, so concurrent mutations
+     * and future booking transactions serialize on the same row.
+     */
+    async lockEventForUpdate(id: string): Promise<void> {
+      await db.$queryRaw`SELECT id FROM "Event" WHERE id = ${id}::uuid FOR UPDATE`;
+    },
+
+    async countConfirmedBookings(eventId: string): Promise<number> {
+      return db.booking.count({ where: { eventId, status: "CONFIRMED" } });
+    },
+  };
+}
+
+export type EventQueries = ReturnType<typeof createEventQueries>;
+
+export function createEventsRepository(prisma: PrismaClient) {
+  return {
+    ...createEventQueries(prisma),
+
+    /**
+     * Bind the work to one transaction client so the row lock, the state read
+     * under it, and the write all share the same transaction.
+     */
+    async transaction<T>(work: (tx: EventQueries) => Promise<T>): Promise<T> {
+      return prisma.$transaction((client) => work(createEventQueries(client)));
     },
   };
 }

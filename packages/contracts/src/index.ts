@@ -11,13 +11,15 @@ export {
   type RegisterInput,
 } from "./auth.js";
 export {
-  createEventResponseSchema,
   createEventSchema,
   eventCodeSchema,
+  eventResponseSchema,
   eventSchema,
   eventsResponseSchema,
+  updateEventSchema,
   type CreateEventInput,
-  type CreateEventResponse,
+  type EventResponse,
   type EventsResponse,
   type PublicEvent,
+  type UpdateEventInput,
 } from "./event.js";

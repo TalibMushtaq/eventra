@@ -1,9 +1,17 @@
-import { createEventSchema, type PublicEvent } from "@app/contracts";
+import { createEventSchema, updateEventSchema, type PublicEvent } from "@app/contracts";
 import type { Event } from "@prisma/client";
 import type { Request, Response } from "express";
+import { z } from "zod";
 import { AppError } from "../../errors/app-error.js";
-import { EventCodeInUseError } from "./events.errors.js";
+import {
+  EventAlreadyStartedError,
+  EventCodeInUseError,
+  EventHasConfirmedBookingsError,
+  EventNotFoundError,
+} from "./events.errors.js";
 import type { EventsService } from "./events.service.js";
+
+const eventIdSchema = z.uuid();
 
 /** Expose only client-visible fields; archival state stays server-side. */
 function toPublicEvent(event: Event): PublicEvent {
@@ -54,6 +62,36 @@ export function createEventsController(eventsService: EventsService) {
       const events = await eventsService.listUpcomingEvents();
 
       response.status(200).json({ events: events.map(toPublicEvent) });
+    },
+
+    async update(request: Request, response: Response): Promise<void> {
+      assertAuthenticated(request);
+
+      const eventId = eventIdSchema.parse(request.params.id);
+      const input = updateEventSchema.parse(request.body);
+
+      try {
+        const event = await eventsService.updateEvent(eventId, input);
+        response.status(200).json({ event: toPublicEvent(event) });
+      } catch (error) {
+        if (error instanceof EventCodeInUseError) {
+          throw AppError.conflict("EVENT_CODE_IN_USE", error.message);
+        }
+
+        if (error instanceof EventNotFoundError) {
+          throw AppError.notFound("NOT_FOUND", error.message);
+        }
+
+        if (error instanceof EventAlreadyStartedError) {
+          throw AppError.conflict("EVENT_ALREADY_STARTED", error.message);
+        }
+
+        if (error instanceof EventHasConfirmedBookingsError) {
+          throw AppError.conflict("EVENT_HAS_CONFIRMED_BOOKINGS", error.message);
+        }
+
+        throw error;
+      }
     },
   };
 }
