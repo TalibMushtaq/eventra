@@ -1,4 +1,4 @@
-import type { User } from "@prisma/client";
+import { Prisma, type User } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { Router } from "express";
 import { z } from "zod";
@@ -41,9 +41,25 @@ authRouter.post("/register", async (request, response) => {
 
   const { name, email, password } = parsed.data;
   const passwordHash = await bcrypt.hash(password, PASSWORD_HASH_ROUNDS);
-  const user = await prisma.user.create({
-    data: { name, email, passwordHash },
-  });
 
-  response.status(201).json({ user: toPublicUser(user) });
+  try {
+    const user = await prisma.user.create({
+      data: { name, email, passwordHash },
+    });
+
+    response.status(201).json({ user: toPublicUser(user) });
+  } catch (error) {
+    // The unique index is the final authority for concurrent registrations.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      response.status(409).json({
+        error: {
+          code: "EMAIL_IN_USE",
+          message: "An account with that email already exists.",
+        },
+      });
+      return;
+    }
+
+    throw error;
+  }
 });
