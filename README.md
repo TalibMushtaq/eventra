@@ -193,3 +193,25 @@ pnpm --filter @app/web dev   # Web on http://localhost:5173
 ```
 
 The Vite dev server proxies `/api` to the API on port `3000`.
+
+## My AI Usage
+
+I used DeepSeek V4.1 Flash to scaffold the project and help implement and test the
+backend. I used ChatGPT (Codex) to review the implementation, identify gaps,
+plan the next steps, and help draft this section.
+
+- **Classes to plain functions.** The AI introduced classes while splitting the
+  API into routes, controllers, services, and repositories. During review, I
+  found plain functions easier to follow and explain. I asked the AI to keep the
+  same boundaries and pass dependencies such as Prisma and the password hasher
+  explicitly. I learned to state my coding preferences before asking for
+  structural changes.
+- **bcrypt to Argon2id.** Registration started with bcrypt. I switched to
+  Argon2id to configure memory and time costs separately. The password-hasher
+  interface kept the change local, and I used AI to help add tests for hashing,
+  verification, and password length.
+- **Opaque session tokens.** I used AI to compare JSON Web Tokens (JWTs) and
+  opaque tokens during design. I chose opaque tokens backed by database sessions
+  so logout can revoke one session at a time. The design stores only a SHA-256
+  digest of each token and uses an HTTP-only cookie for the token itself. The
+  trade-off I accepted is a database lookup on each authenticated request.

@@ -1,3 +1,9 @@
+## [2026-12-13] - Document AI usage in README
+**What changed:** Added a `My AI Usage` section to `README.md` covering the classes-to-plain-functions refactor, the bcrypt to Argon2id switch, and the choice of opaque database-backed session tokens over JWTs, including the per-request lookup trade-off.
+**Why:** The assessment asks for an explicit account of how AI was used and where human judgement changed the outcome.
+**Impact:** Documentation only. No source, configuration, or test changes.
+**Follow-ups:** None.
+
 ## [2026-12-13] - Reindex exported AI transcripts
 **What changed:** Renamed the scaffold transcript to `prompts/01-scaffold.md` (byte-identical), added `prompts/02-backend-foundation-and-authentication.md`, and added `prompts/readme.md` indexing the sessions, tools used, and the preservation policy. Transcript content is unmodified.
 **Why:** OpenCode exports use generated filenames; descriptive sequential names make the AI-assisted history navigable during assessment review.
