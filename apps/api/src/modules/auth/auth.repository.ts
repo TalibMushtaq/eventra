@@ -1,0 +1,25 @@
+import { Prisma, type PrismaClient, type User } from "@prisma/client";
+import { EmailAlreadyRegisteredError } from "./auth.errors.js";
+
+export interface CreateUserData {
+  name: string;
+  email: string;
+  passwordHash: string;
+}
+
+export class AuthRepository {
+  constructor(private readonly db: PrismaClient) {}
+
+  async createUser(data: CreateUserData): Promise<User> {
+    try {
+      return await this.db.user.create({ data });
+    } catch (error) {
+      // Translate the persistence-specific unique violation at this boundary.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        throw new EmailAlreadyRegisteredError();
+      }
+
+      throw error;
+    }
+  }
+}

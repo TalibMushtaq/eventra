@@ -1,7 +1,8 @@
 import type { User } from "@prisma/client";
-import { Router } from "express";
+import type { Request, Response } from "express";
 import { z } from "zod";
-import { AuthService, EmailAlreadyRegisteredError } from "./auth.service.js";
+import { EmailAlreadyRegisteredError } from "./auth.errors.js";
+import type { AuthService } from "./auth.service.js";
 
 const registerSchema = z.strictObject({
   name: z.preprocess(
@@ -25,10 +26,10 @@ function toPublicUser(user: User) {
   };
 }
 
-export function createAuthRouter(authService: AuthService): Router {
-  const router = Router();
+export class AuthController {
+  constructor(private readonly authService: AuthService) {}
 
-  router.post("/register", async (request, response) => {
+  register = async (request: Request, response: Response): Promise<void> => {
     const parsed = registerSchema.safeParse(request.body);
     if (!parsed.success) {
       response.status(400).json({
@@ -38,7 +39,7 @@ export function createAuthRouter(authService: AuthService): Router {
     }
 
     try {
-      const user = await authService.register(parsed.data);
+      const user = await this.authService.register(parsed.data);
       response.status(201).json({ user: toPublicUser(user) });
     } catch (error) {
       if (error instanceof EmailAlreadyRegisteredError) {
@@ -53,7 +54,5 @@ export function createAuthRouter(authService: AuthService): Router {
 
       throw error;
     }
-  });
-
-  return router;
+  };
 }

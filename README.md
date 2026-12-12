@@ -81,6 +81,13 @@ the guard can verify that client's host.
   be 8–128 characters. Duplicate canonical emails return `409`, and unknown fields
   such as `role` return `400`.
 
+## Backend structure
+
+Each `apps/api/src/modules/<module>` separates `routes` (Express wiring),
+`controllers` (validation and HTTP responses), `services` (business rules and
+transaction orchestration), and `repositories` (Prisma queries). Auth is
+implemented; events and bookings are scaffolded for their upcoming endpoints.
+
 ## Commands
 
 Run from the repo root:

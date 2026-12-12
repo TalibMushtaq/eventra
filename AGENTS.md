@@ -9,6 +9,20 @@
   production.
 - Password length: min 8, max 128 (Zod).
 
+## Backend module layout
+
+- Each module under `apps/api/src/modules/<module>` separates
+  `<module>.routes.ts`, `<module>.controller.ts`, `<module>.service.ts`, and
+  `<module>.repository.ts`.
+- Routes own Express wiring only.
+- Controllers own request validation and HTTP response mapping.
+- Services own business rules and transaction orchestration.
+- Repositories own all Prisma queries and translate persistence errors into
+  domain errors.
+- Do not run Prisma queries in controllers or services; inject the module
+  repository instead. Generated model types may be used for typing at the
+  boundaries.
+
 ## Argon2id configuration
 
 - `ARGON2_MEMORY_KIB`, `ARGON2_TIME_COST`, and `ARGON2_PARALLELISM` are validated

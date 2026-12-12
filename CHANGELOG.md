@@ -1,3 +1,9 @@
+## [2026-12-12] - Modular backend layering
+**What changed:** Refactored auth into `auth.routes.ts`, `auth.controller.ts`, `auth.service.ts`, and `auth.repository.ts`; moved the Prisma user insert and unique-email translation into the repository and kept password hashing plus registration flow in the service. Added equivalent `events` and `bookings` module scaffolds and wired their routers into `createApp()`. Moved the registration Zod schema and public-user response mapping into the controller.
+**Why:** Keep HTTP concerns, business rules, transactions, and persistence in predictable layers so feature work can grow without turning routes into mixed-responsibility files.
+**Impact:** Registration behavior and tests are unchanged. Services and controllers no longer import Prisma directly; repositories own all Prisma access. Events and bookings are structural shells until their endpoints are implemented.
+**Follow-ups:** Add event and booking handlers inside their existing module layers.
+
 ## [2026-12-12] - Argon2id password hashing
 **What changed:** Replaced the previous password-hashing dependency with `argon2`. Added the `PasswordHasher` interface and `createArgon2PasswordHasher`, injected into `AuthService`. Added `ARGON2_MEMORY_KIB`, `ARGON2_TIME_COST`, and `ARGON2_PARALLELISM` to startup config with OWASP production minimums, cheap test values, and Zod password bounds of 8–128 characters. Added hasher and boundary tests.
 **Why:** Argon2id is the preferred password hashing algorithm for new projects, and cost parameters must be strong in production without slowing the test suite.
