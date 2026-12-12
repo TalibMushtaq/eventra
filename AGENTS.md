@@ -18,8 +18,10 @@
 - Admin authorization uses `requireAdmin` after authentication. It allows only
   the current `ADMIN` role and returns `403 FORBIDDEN` for ordinary users.
   Because the auth middleware reads the current role on every request, role
-  changes take effect without a new login. `/me` and logout are not implemented
-  yet.
+  changes take effect without a new login.
+- `GET /api/auth/me` uses the authentication middleware and returns the shared
+  public-user contract. Never include password hashes, token digests, or session
+  tokens. Logout is not implemented yet.
 - Hash params come from config: cheap in `.env.test`, OWASP-or-stronger in
   production.
 - Password length: min 8, max 128 (Zod).

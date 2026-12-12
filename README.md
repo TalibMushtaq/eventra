@@ -90,13 +90,17 @@ the guard can verify that client's host.
   public user; raw tokens and digests never appear in JSON or logs. Wrong
   passwords and unknown emails both return `401 INVALID_CREDENTIALS`. Repeated
   attempts return `429 TOO_MANY_REQUESTS`.
+- `GET /api/auth/me` — uses the authentication middleware and returns the current
+  public user and role from the shared response contract. Missing, invalid,
+  expired, or revoked sessions return `401 UNAUTHENTICATED`. Password hashes,
+  token digests, and session tokens are never returned.
 
 Authentication middleware validates the `session` cookie, loads the current
 user role from the database, and attaches `{ userId, role, sessionId }` to
 `request.auth` for protected routes. Missing or invalid sessions return
 `401 UNAUTHENTICATED`. Admin-only routes add `requireAdmin` after authentication;
 ordinary users receive `403 FORBIDDEN`. Role changes apply on the next request
-without a new login. `/me` and logout are not implemented yet.
+without a new login. Logout is not implemented yet.
 
 Errors use `{ error: { code, message } }` for 400, 401, 403, 404, 409, and 413
 responses. Unexpected failures return a sanitized 500 and are logged without

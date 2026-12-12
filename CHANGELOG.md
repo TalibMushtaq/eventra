@@ -1,3 +1,9 @@
+## [2026-12-13] - Current user endpoint
+**What changed:** Added `GET /api/auth/me` behind the authentication middleware, a browser-safe `publicUserSchema` / `meResponseSchema` in `@app/contracts`, repository lookup by user ID, and a service method for the current user. The controller returns only the public user fields and current role; unauthorized sessions return `401 UNAUTHENTICATED`.
+**Why:** Clients need to restore the current session and role without exposing credentials or session material.
+**Impact:** `/me` returns 200 with `{ user }` and 401 for missing, invalid, expired, or revoked sessions. No password hashes, session tokens, or token digests are returned. Logout remains unimplemented.
+**Follow-ups:** Add logout in a later phase.
+
 ## [2026-12-13] - Admin authorization middleware
 **What changed:** Added `requireAdmin`, a reusable middleware that runs after authentication, allows only the current `ADMIN` role, returns `403 FORBIDDEN` for ordinary users, and falls back to `401 UNAUTHENTICATED` if the auth context is missing. Added tests for unauthenticated access, ordinary-user rejection, admin success, and role demotion on the next request.
 **Why:** Admin-only routes need a consistent authorization boundary that uses the role read from the database on every request.
