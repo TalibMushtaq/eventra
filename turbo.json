@@ -9,8 +9,11 @@
       "cache": false,
       "persistent": true
     },
-    "test": {},
+    "test": {
+      "cache": false
+    },
     "test:coverage": {
+      "cache": false,
       "outputs": ["coverage/**"]
     },
     "lint": {},

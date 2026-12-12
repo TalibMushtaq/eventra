@@ -43,6 +43,35 @@ cp apps/api/.env.example apps/api/.env
 cp apps/api/.env.test.example apps/api/.env.test
 ```
 
+The API validates `NODE_ENV`, `PORT`, and `DATABASE_URL` at startup and refuses
+to boot if they are invalid.
+
+## Database
+
+Host port `5433` maps to PostgreSQL's `5432` inside the container. The named
+`pgdata` volume keeps the dev and test databases across container recreation.
+
+Apply schema changes:
+
+```bash
+pnpm --filter @app/api db:migrate       # development database
+pnpm --filter @app/api db:migrate:test  # test database (migrate deploy)
+```
+
+The initial migration creates `User`, `Session`, `Event`, and `Booking` with
+reviewed SQL checks for canonical fields, capacity bounds, booking totals and
+status timestamps, plus the active-event partial index.
+
+API database suites run serially, and Turborepo/Vitest result caching is
+disabled for tests. Race-condition tests should use `createPrismaClient()` from
+`apps/api/src/prisma.ts` so each request gets an independent connection.
+
+All destructive test cleanup must go through `resetDatabase()` in
+`apps/api/src/test/database.ts`. It aborts unless `NODE_ENV=test`, the cleanup
+client's datasource host is local, and the live connection reports
+`tickets_test`. Cleanup clients must be created with `createPrismaClient()` so
+the guard can verify that client's host.
+
 ## Commands
 
 Run from the repo root:
