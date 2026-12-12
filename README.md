@@ -72,6 +72,12 @@ client's datasource host is local, and the live connection reports
 `tickets_test`. Cleanup clients must be created with `createPrismaClient()` so
 the guard can verify that client's host.
 
+## API
+
+- `POST /api/auth/register` — creates a `USER` account from `{ name, email, password }`,
+  stores only a bcrypt hash, and returns `{ user: { ... } }`. Duplicate canonical
+  emails return `409`, and unknown fields such as `role` return `400`.
+
 ## Commands
 
 Run from the repo root:
