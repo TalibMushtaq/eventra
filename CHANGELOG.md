@@ -1,3 +1,9 @@
+## [2026-12-13] - Expired session cleanup command
+**What changed:** Added `pnpm --filter @app/api db:cleanup:sessions`, backed by the auth repository's `deleteExpiredSessions(now)` using Prisma `deleteMany` with `expiresAt <= now`. The standalone command logs only the deletion count and preserves active sessions.
+**Why:** Expired sessions should be removable without Redis, background workers, or scheduling dependencies.
+**Impact:** The command deletes only expired sessions, is safe to rerun, and leaves active sessions intact. Tests cover expired deletion, the exact boundary, active preservation, and repeated execution; README documents daily execution via an external scheduler.
+**Follow-ups:** Schedule the command daily in the deployment environment.
+
 ## [2026-12-13] - Idempotent admin seed
 **What changed:** Added `pnpm --filter @app/api db:seed`, backed by `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The seed reuses shared email/password schemas and Argon2id hashing, creates an `ADMIN` only when the canonical email is unused, leaves existing admins unchanged, and fails on ordinary `USER` collisions instead of promoting them. Added tests for creation, repeated runs, invalid environment values, collisions, and safe status messages; documented the command and variables.
 **Why:** Local and deployed environments need a repeatable way to provision an administrator without exposing or weakening credentials.

@@ -35,6 +35,10 @@
   still verify a configured dummy hash to avoid timing leaks.
 - Login attempts are rate limited per client IP. Session issuance is separate
   from authentication.
+- Expired sessions are removed by `pnpm --filter @app/api db:cleanup:sessions`.
+  The command preserves active sessions, logs only the deleted count, and should
+  be run daily via an external scheduler; do not add in-process workers or
+  scheduling dependencies.
 
 ## Backend module layout
 

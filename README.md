@@ -153,6 +153,24 @@ idempotent: an existing admin is left unchanged, while an existing ordinary
 Passwords and hashes are never logged. See `apps/api/.env.example` for the
 variables.
 
+## Expired session cleanup
+
+Remove expired sessions:
+
+```bash
+pnpm --filter @app/api db:cleanup:sessions
+```
+
+The command deletes sessions whose `expiresAt` is at or before the current time,
+preserves active sessions, is safe to rerun, and logs only the number deleted.
+No background worker or scheduling dependency is included.
+
+Run it daily with your existing scheduler. For example:
+
+```cron
+0 3 * * * cd /path/to/event-ticket-booking && pnpm --filter @app/api db:cleanup:sessions >> /var/log/ticket-session-cleanup.log 2>&1
+```
+
 ## Commands
 
 Run from the repo root:
