@@ -44,10 +44,11 @@ cp apps/api/.env.example apps/api/.env
 cp apps/api/.env.test.example apps/api/.env.test
 ```
 
-The API validates `NODE_ENV`, `PORT`, `DATABASE_URL`, `TRUSTED_ORIGINS`, and the
-Argon2id cost parameters at startup and refuses to boot if they are invalid.
-`.env.test` uses deliberately cheap Argon2id values; production must stay at or
-above the OWASP baseline and must set `TRUSTED_ORIGINS` explicitly.
+The API validates `NODE_ENV`, `PORT`, `DATABASE_URL`, `TRUSTED_ORIGINS`, the
+login rate-limit settings, and the Argon2id cost parameters at startup and
+refuses to boot if they are invalid. `.env.test` uses deliberately cheap
+Argon2id values; production must stay at or above the OWASP baseline and must
+set `TRUSTED_ORIGINS` explicitly.
 
 ## Database
 
@@ -81,6 +82,10 @@ the guard can verify that client's host.
   hashes the password with Argon2id, and returns `{ user: { ... } }`. Passwords must
   be 8–128 characters. Duplicate canonical emails return `409`, and unknown fields
   such as `role` return `400`.
+- `POST /api/auth/login` — verifies `{ email, password }` against the canonical
+  email and Argon2id hash, then returns the public user without issuing a session.
+  Wrong passwords and unknown emails both return `401 INVALID_CREDENTIALS`.
+  Repeated attempts return `429 TOO_MANY_REQUESTS`.
 
 Errors use `{ error: { code, message } }` for 400, 401, 403, 404, 409, and 413
 responses. Unexpected failures return a sanitized 500 and are logged without

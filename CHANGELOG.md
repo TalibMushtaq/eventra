@@ -1,3 +1,9 @@
+## [2026-12-13] - Login authentication foundation
+**What changed:** Added shared login validation, canonical email lookup, Argon2id password verification, generic `401 INVALID_CREDENTIALS` responses, dummy-hash verification for unknown emails, and configurable per-IP login rate limiting with `429 TOO_MANY_REQUESTS`. Login returns the public user without issuing a session or cookie.
+**Why:** Establish authentication before session issuance while preventing account enumeration through response differences and timing, and limiting brute-force attempts.
+**Impact:** The auth service now verifies both existing and unknown users through Argon2id, and the login route is rate limited by environment-configured values. No session generation or cookie issuance was added.
+**Follow-ups:** Add session token issuance and cookies, then login UI and broader auth tests.
+
 ## [2026-12-13] - Map oversized JSON bodies to 413
 **What changed:** Added a real-app regression test for a JSON body above Express's existing 100 KB limit and mapped body-parser's `entity.too.large` error to `413 PAYLOAD_TOO_LARGE` in the central error handler.
 **Why:** Oversized requests were falling through to the sanitized 500 path even though they are client errors.
