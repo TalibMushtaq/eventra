@@ -66,4 +66,26 @@ describe("POST /api/auth/register", () => {
     const stored = await prisma.user.count({ where: { email: "ada@example.com" } });
     expect(stored).toBe(1);
   });
+
+  it("rejects an attempted admin signup", async () => {
+    const response = await request(createApp())
+      .post("/api/auth/register")
+      .send({
+        name: "Mallory",
+        email: "mallory@example.com",
+        password: "correct horse battery",
+        role: "ADMIN",
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: expect.any(String),
+      },
+    });
+
+    const stored = await prisma.user.findUnique({ where: { email: "mallory@example.com" } });
+    expect(stored).toBeNull();
+  });
 });
