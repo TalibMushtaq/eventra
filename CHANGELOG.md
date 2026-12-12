@@ -1,3 +1,9 @@
+## [2026-12-13] - Admin authorization middleware
+**What changed:** Added `requireAdmin`, a reusable middleware that runs after authentication, allows only the current `ADMIN` role, returns `403 FORBIDDEN` for ordinary users, and falls back to `401 UNAUTHENTICATED` if the auth context is missing. Added tests for unauthenticated access, ordinary-user rejection, admin success, and role demotion on the next request.
+**Why:** Admin-only routes need a consistent authorization boundary that uses the role read from the database on every request.
+**Impact:** Admin authorization reuses the typed `request.auth` context. Role demotion takes effect without a new login. No event endpoints were added.
+**Follow-ups:** Add `/me` and logout in later phases.
+
 ## [2026-12-13] - Session authentication middleware
 **What changed:** Added `createAuthenticationMiddleware`, which reads the `session` cookie, hashes the opaque token with SHA-256, loads the session and current user through the repository, rejects missing/malformed/invalid/expired/revoked sessions with `401 UNAUTHENTICATED`, and attaches a typed `{ userId, role, sessionId }` context to `request.auth`. Extracted shared token utilities and cookie extraction for reuse.
 **Why:** Protected routes need one consistent session validation path that reads the current role from the database on every request.
