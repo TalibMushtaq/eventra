@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../../app.js";
@@ -20,8 +21,34 @@ async function registerUser(app: ReturnType<typeof createApp>) {
   });
 }
 
+function getSessionCookie(response: { headers: Record<string, unknown> }): string {
+  const setCookie = response.headers["set-cookie"];
+  const cookies = Array.isArray(setCookie)
+    ? setCookie
+    : typeof setCookie === "string"
+      ? [setCookie]
+      : [];
+  const cookie = cookies.find((value) => value.startsWith("session="));
+  if (!cookie) {
+    throw new Error("Expected a session cookie");
+  }
+  return cookie;
+}
+
+function cookieToken(cookie: string): string {
+  return cookie.slice("session=".length).split(";")[0] ?? "";
+}
+
+function cookieExpiry(cookie: string): number {
+  const value = /Expires=([^;]+)/.exec(cookie)?.[1];
+  if (!value) {
+    throw new Error("Expected an Expires attribute");
+  }
+  return Date.parse(value);
+}
+
 describe("POST /api/auth/login", () => {
-  it("authenticates a canonical email and returns a public user without a cookie", async () => {
+  it("sets a host-only session cookie and returns only the public user", async () => {
     const app = createApp();
     const registration = await registerUser(app);
     expect(registration.status).toBe(201);
@@ -40,7 +67,15 @@ describe("POST /api/auth/login", () => {
         createdAt: expect.any(String),
       },
     });
-    expect(response.headers["set-cookie"]).toBeUndefined();
+    expect(JSON.stringify(response.body)).not.toMatch(/token|hash/i);
+
+    const cookie = getSessionCookie(response);
+    expect(cookie).toContain("Path=/");
+    expect(cookie).toContain("HttpOnly");
+    expect(cookie).toContain("SameSite=Lax");
+    expect(cookie).not.toContain("Domain=");
+    expect(cookie).not.toContain("Secure");
+    expect(cookieToken(cookie)).toMatch(/^[A-Za-z0-9_-]{43}$/);
   });
 
   it("returns the same generic 401 for a wrong password and an unknown email", async () => {
@@ -63,6 +98,8 @@ describe("POST /api/auth/login", () => {
     expect(unknownEmail.status).toBe(401);
     expect(unknownEmail.body).toEqual(expected);
     expect(wrongPassword.body).toEqual(unknownEmail.body);
+    expect(wrongPassword.headers["set-cookie"]).toBeUndefined();
+    expect(unknownEmail.headers["set-cookie"]).toBeUndefined();
     expect(await prisma.session.count()).toBe(0);
   });
 
@@ -86,14 +123,35 @@ describe("POST /api/auth/login", () => {
     expect(first.status).toBe(200);
     expect(second.status).toBe(200);
 
+    const firstCookie = getSessionCookie(first);
+    const secondCookie = getSessionCookie(second);
+    const firstToken = cookieToken(firstCookie);
+    const secondToken = cookieToken(secondCookie);
+
+    expect(firstToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(secondToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(firstToken).not.toBe(secondToken);
+
     const sessions = await prisma.session.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "asc" },
     });
     expect(sessions).toHaveLength(2);
-    expect(new Set(sessions.map((session) => session.tokenHash)).size).toBe(2);
 
-    for (const session of sessions) {
+    const cookieDigests = [firstToken, secondToken].map((token) =>
+      createHash("sha256").update(token).digest("hex"),
+    );
+    expect(new Set(sessions.map((session) => session.tokenHash))).toEqual(
+      new Set(cookieDigests),
+    );
+
+    const cookies = [firstCookie, secondCookie];
+    sessions.forEach((session, index) => {
+      const cookie = cookies[index];
+      if (!cookie) {
+        throw new Error("Expected a session cookie");
+      }
+
       expect(session.tokenHash).toMatch(/^[a-f0-9]{64}$/);
       expect(session.revokedAt).toBeNull();
       expect(session.expiresAt.getTime()).toBeGreaterThanOrEqual(
@@ -102,7 +160,10 @@ describe("POST /api/auth/login", () => {
       expect(session.expiresAt.getTime()).toBeLessThanOrEqual(
         after + 24 * 60 * 60 * 1000 + 5_000,
       );
-    }
+      expect(Math.abs(cookieExpiry(cookie) - session.expiresAt.getTime())).toBeLessThanOrEqual(
+        1_000,
+      );
+    });
 
     expect(JSON.stringify(first.body)).not.toMatch(/token|hash/i);
     expect(JSON.stringify(second.body)).not.toMatch(/token|hash/i);
