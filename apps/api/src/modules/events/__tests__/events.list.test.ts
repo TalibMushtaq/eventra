@@ -1,14 +1,13 @@
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../../../app.js";
-import { disconnectPrisma, prisma } from "../../../prisma.js";
+import { disconnectPrisma } from "../../../prisma.js";
 import { resetDatabase } from "../../../../tests/database.js";
+import { seedEvent } from "../../../../tests/event-fixture.js";
 import { createSessionFixture } from "../../../../tests/session-fixture.js";
 
 const HOUR_MS = 60 * 60 * 1000;
 const future = (offsetMs: number) => new Date(Date.now() + offsetMs);
-
-let sequence = 0;
 
 beforeEach(async () => {
   await resetDatabase();
@@ -17,30 +16,6 @@ beforeEach(async () => {
 afterAll(async () => {
   await disconnectPrisma();
 });
-
-interface SeedEventOptions {
-  eventCode?: string;
-  seatsAvailable?: number;
-  deletedAt?: Date | null;
-}
-
-async function seedEvent(startsAt: Date, options: SeedEventOptions = {}) {
-  sequence += 1;
-
-  return prisma.event.create({
-    data: {
-      eventCode: options.eventCode ?? `EVENT-${sequence}`,
-      name: "Spring Gala",
-      venue: "Grand Hall",
-      category: "Concert",
-      startsAt,
-      ticketPriceMinor: 49950,
-      capacity: 10,
-      seatsAvailable: options.seatsAvailable ?? 10,
-      deletedAt: options.deletedAt ?? null,
-    },
-  });
-}
 
 function getEvents(token?: string) {
   const agent = request(createApp()).get("/api/events");
