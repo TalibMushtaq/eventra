@@ -17,6 +17,7 @@ const credentials = {
   email: "ada@example.com",
   password: "correct horse battery",
 };
+const trustedOrigin = "http://localhost:5173";
 
 function getSessionCookie(response: { headers: Record<string, unknown> }): string {
   const setCookie = response.headers["set-cookie"];
@@ -69,7 +70,8 @@ describe("POST /api/auth/logout", () => {
 
     const logout = await request(app)
       .post("/api/auth/logout")
-      .set("Cookie", cookie);
+      .set("Cookie", cookie)
+      .set("Origin", trustedOrigin);
 
     expect(logout.status).toBe(204);
     expect(logout.text).toBe("");
@@ -100,7 +102,8 @@ describe("POST /api/auth/logout", () => {
 
     const logout = await request(app)
       .post("/api/auth/logout")
-      .set("Cookie", firstCookie);
+      .set("Cookie", firstCookie)
+      .set("Origin", trustedOrigin);
     expect(logout.status).toBe(204);
 
     const firstMe = await request(app)
