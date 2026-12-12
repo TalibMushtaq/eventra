@@ -12,9 +12,10 @@ Full-stack event ticket booking system, built test-first.
 ## Layout
 
 ```
-apps/api   Express API (@app/api)
-apps/web   React frontend (@app/web)
-prompts/   Raw AI chat exports
+apps/api            Express API (@app/api)
+apps/web            React frontend (@app/web)
+packages/contracts  Shared browser-safe Zod contracts (@app/contracts)
+prompts/            Raw AI chat exports
 ```
 
 ## Prerequisites
@@ -87,6 +88,17 @@ Each `apps/api/src/modules/<module>` separates `routes` (Express wiring),
 `controllers` (validation and HTTP responses), `services` (business rules and
 transaction orchestration), and `repositories` (Prisma queries). Auth is
 implemented; events and bookings are scaffolded for their upcoming endpoints.
+
+## Shared contracts
+
+Browser-safe Zod schemas and inferred DTOs live in `packages/contracts`
+(`@app/contracts`). Both apps depend on the workspace package. Only contracts
+for implemented behavior are added; keep Prisma, Node-only APIs, and secrets
+out of this package.
+
+Turbo builds dependency packages before `dev`, `test`, and `typecheck`, so the
+root commands work from a clean checkout. If you run a package script directly,
+build the contracts package first.
 
 ## Commands
 

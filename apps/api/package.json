@@ -15,6 +15,7 @@
     "db:seed": "prisma db seed"
   },
   "dependencies": {
+    "@app/contracts": "workspace:*",
     "@prisma/client": "^6.19.3",
     "argon2": "^0.45.2",
     "cors": "^2.8.6",

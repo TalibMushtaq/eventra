@@ -1,20 +1,8 @@
+import { registerSchema } from "@app/contracts";
 import type { User } from "@prisma/client";
 import type { Request, Response } from "express";
-import { z } from "zod";
 import { EmailAlreadyRegisteredError } from "./auth.errors.js";
 import type { AuthService } from "./auth.service.js";
-
-const registerSchema = z.strictObject({
-  name: z.preprocess(
-    (value) => (typeof value === "string" ? value.trim() : value),
-    z.string().min(1),
-  ),
-  email: z.preprocess(
-    (value) => (typeof value === "string" ? value.trim().toLowerCase() : value),
-    z.email(),
-  ),
-  password: z.string().min(8).max(128),
-});
 
 function toPublicUser(user: User) {
   return {

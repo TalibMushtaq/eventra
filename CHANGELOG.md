@@ -1,3 +1,9 @@
+## [2026-12-12] - Shared browser-safe contracts package
+**What changed:** Added `packages/contracts` (`@app/contracts`) with the registration Zod schema and `RegisterInput` type. Wired the workspace package into both `@app/api` and `@app/web`; the API controller and service now consume the shared schema/type. Added a browser-runtime web test for the contract and made Turbo build dependency packages before `dev`, `test`, and `typecheck`.
+**Why:** Development and production need one browser-safe definition of request contracts, with inferred types shared across the API and frontend.
+**Impact:** Registration behavior is unchanged. The contracts package builds to `dist`, both apps link it via pnpm, and the web test proves browser resolution. No contracts exist for unimplemented features.
+**Follow-ups:** Add new shared schemas only as their features are implemented.
+
 ## [2026-12-12] - Modular backend layering
 **What changed:** Refactored auth into `auth.routes.ts`, `auth.controller.ts`, `auth.service.ts`, and `auth.repository.ts`; moved the Prisma user insert and unique-email translation into the repository and kept password hashing plus registration flow in the service. Added equivalent `events` and `bookings` module scaffolds and wired their routers into `createApp()`. Moved the registration Zod schema and public-user response mapping into the controller.
 **Why:** Keep HTTP concerns, business rules, transactions, and persistence in predictable layers so feature work can grow without turning routes into mixed-responsibility files.

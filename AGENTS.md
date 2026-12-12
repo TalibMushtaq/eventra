@@ -23,6 +23,13 @@
   repository instead. Generated model types may be used for typing at the
   boundaries.
 
+## Shared contracts
+
+- Browser-safe Zod schemas and inferred DTO types live in
+  `packages/contracts` (`@app/contracts`) and are imported by both apps.
+- Add contracts only for implemented behavior.
+- Keep Prisma, Node-only APIs, and secrets out of this package.
+
 ## Argon2id configuration
 
 - `ARGON2_MEMORY_KIB`, `ARGON2_TIME_COST`, and `ARGON2_PARALLELISM` are validated
