@@ -1,7 +1,7 @@
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../../../app.js";
-import { disconnectPrisma, prisma } from "../../../prisma.js";
+import { createPrismaClient, disconnectPrisma, prisma } from "../../../prisma.js";
 import { resetDatabase } from "../../../../tests/database.js";
 import { createSessionFixture } from "../../../../tests/session-fixture.js";
 
@@ -25,8 +25,12 @@ const validEvent = {
   capacity: 120,
 };
 
-function postEvent(body: unknown, token?: string) {
-  const agent = request(createApp()).post("/api/events");
+function postEvent(
+  body: unknown,
+  token?: string,
+  app: ReturnType<typeof createApp> = createApp(),
+) {
+  const agent = request(app).post("/api/events");
 
   if (token) {
     agent.set("Cookie", `session=${token}`);
@@ -187,5 +191,83 @@ describe("POST /api/events", () => {
       error: { code: "FORBIDDEN", message: "Admin access required." },
     });
     expect(await prisma.event.count()).toBe(0);
+  });
+});
+
+describe("duplicate event codes", () => {
+  function expectEventCodeConflict(response: { status: number; body: unknown }) {
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({
+      error: {
+        code: "EVENT_CODE_IN_USE",
+        message: "That event code is already in use.",
+      },
+    });
+  }
+
+  it("rejects a second event with the same code", async () => {
+    const { token } = await createSessionFixture("ADMIN");
+
+    const first = await postEvent(validEvent, token);
+    expect(first.status).toBe(201);
+
+    const duplicate = await postEvent(validEvent, token);
+
+    expectEventCodeConflict(duplicate);
+    expect(await prisma.event.count()).toBe(1);
+  });
+
+  it("treats case and surrounding spaces as the same code", async () => {
+    const { token } = await createSessionFixture("ADMIN");
+
+    const first = await postEvent(validEvent, token);
+    expect(first.status).toBe(201);
+
+    const duplicate = await postEvent(
+      { ...validEvent, eventCode: "  early-bird-2026  " },
+      token,
+    );
+
+    expectEventCodeConflict(duplicate);
+    expect(await prisma.event.count()).toBe(1);
+  });
+
+  it("keeps the code reserved by an archived event", async () => {
+    const { token } = await createSessionFixture("ADMIN");
+
+    const first = await postEvent(validEvent, token);
+    expect(first.status).toBe(201);
+
+    await prisma.event.update({
+      where: { eventCode: validEvent.eventCode },
+      data: { deletedAt: new Date() },
+    });
+
+    const duplicate = await postEvent(validEvent, token);
+
+    expectEventCodeConflict(duplicate);
+    expect(await prisma.event.count()).toBe(1);
+  });
+
+  it("lets exactly one of two concurrent creates win on separate connections", async () => {
+    const { token } = await createSessionFixture("ADMIN");
+    const firstDb = createPrismaClient();
+    const secondDb = createPrismaClient();
+
+    try {
+      const [first, second] = await Promise.all([
+        postEvent(validEvent, token, createApp({ prisma: firstDb })),
+        postEvent(validEvent, token, createApp({ prisma: secondDb })),
+      ]);
+
+      const statuses = [first.status, second.status].sort((left, right) => left - right);
+      expect(statuses).toEqual([201, 409]);
+
+      const conflict = first.status === 409 ? first : second;
+      expectEventCodeConflict(conflict);
+      expect(await prisma.event.count()).toBe(1);
+    } finally {
+      await Promise.all([firstDb.$disconnect(), secondDb.$disconnect()]);
+    }
   });
 });
