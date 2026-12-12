@@ -1,3 +1,9 @@
+## [2026-12-13] - Track backend phases in todo.md
+**What changed:** Added `todo.md` to the repository root with the backend, frontend, release, and workflow checklist. Marked "Create events (admin)" and "Add reusable test fixtures as needed" complete, matching the verified `POST /api/events` work and the shared `tests/session-fixture.ts`.
+**Why:** The checklist previously lived outside the repository, so progress was not visible in version control alongside the code it describes.
+**Impact:** Documentation and tracking only. No source, configuration, or test changes.
+**Follow-ups:** Keep the detailed planning checklist in sync, or retire it to leave `todo.md` as the single source of truth.
+
 ## [2026-12-13] - Admin event creation
 **What changed:** Added `POST /api/events` behind the existing authentication and `requireAdmin` middleware, with `events.routes.ts`, `events.controller.ts`, `events.service.ts`, and `events.repository.ts`. Added `createEventSchema`, `eventSchema`, and `createEventResponseSchema` to `@app/contracts`. The contract trims text, canonicalizes `eventCode` to trimmed uppercase, requires an offset-aware ISO `startsAt`, and bounds `ticketPriceMinor` and `capacity` to the PostgreSQL integer range. The service derives `seatsAvailable` from `capacity`, and the controller returns `201 { event }`. Added 21 integration tests covering creation, 16 invalid payloads, client-supplied `seatsAvailable`/`deletedAt`, anonymous access, and non-admin access. Extracted `apps/api/tests/session-fixture.ts` so the admin middleware and event route suites share one real user-plus-session setup.
 **Why:** Phase 04 needs an admin-only creation endpoint that cannot be tricked into setting inventory, accepting naive local times, or overflowing integer columns.

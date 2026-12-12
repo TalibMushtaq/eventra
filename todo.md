@@ -1,0 +1,175 @@
+# Event Ticket Booking — TODO
+
+## Backend
+
+### 01. Project Setup
+
+- [x] Initialize Turborepo and pnpm workspace
+- [x] Configure Express, TypeScript and Prisma
+- [x] Set up PostgreSQL and database migrations
+- [x] Configure development and test environments
+- [x] Set up Vitest and Supertest
+- [x] Organize tests using a hybrid feature-based structure
+- [x] Add reusable test fixtures as needed
+
+### 02. API Foundation
+
+- [x] Establish modular backend architecture
+- [x] Create shared Zod contracts
+- [x] Implement request validation
+- [x] Implement centralized error handling
+- [x] Configure security middleware and CORS
+- [x] Implement safe request logging
+- [x] Verify API foundation
+
+### 03. Authentication and Authorization
+
+- [x] User registration
+- [x] User login
+- [x] Argon2id password hashing
+- [x] Login rate limiting
+- [x] Database-backed opaque sessions
+- [x] Secure HttpOnly cookies
+- [x] Authentication middleware
+- [x] Role-based authorization
+- [x] Session restoration
+- [x] Logout and session revocation
+- [x] CSRF protection through Origin validation
+- [x] Admin seeding
+- [x] Expired-session cleanup
+- [x] Authentication and security audit
+
+### 04. Event Creation and Listing
+
+- [x] Event database model and constraints
+- [x] Create events (admin)
+- [ ] Handle duplicate event codes and concurrent creation
+- [ ] List upcoming events
+
+### 05. Event Management
+
+- [ ] Update events (admin)
+- [ ] Add available seats (admin)
+- [ ] Archive events (admin)
+- [ ] Enforce inventory and booking constraints
+- [ ] Verify authorization and concurrent operations
+
+### 06. Event Search
+
+- [ ] Search by event name, venue and category
+- [ ] Filter by date and price range
+- [ ] Support combined filters and stable ordering
+- [ ] Verify search behavior and boundary cases
+
+### 07. Booking Engine
+
+- [x] Booking database model and constraints
+- [ ] Implement ticket booking
+- [ ] Validate ticket quantity and availability
+- [ ] Implement transactional inventory updates
+- [ ] Preserve booking price snapshots
+- [ ] Prevent concurrent overbooking
+- [ ] Verify transaction rollback and inventory consistency
+
+### 08. Booking History and Cancellation
+
+- [ ] Retrieve personal booking history
+- [ ] Implement booking cancellation
+- [ ] Enforce ownership and cancellation eligibility
+- [ ] Restore available seats transactionally
+- [ ] Verify concurrent cancellation and rollback behavior
+
+### 09. Backend Verification
+
+- [ ] Verify all required API endpoints
+- [ ] Verify authentication and authorization
+- [ ] Run integration and concurrency tests
+- [ ] Generate test coverage report
+- [ ] Verify type checking and production build
+- [ ] Complete API documentation
+
+## Frontend
+
+### 10. Frontend Foundation
+
+- [x] Initialize React, Vite and Tailwind CSS
+- [ ] Establish feature-based directory structure
+- [ ] Configure routing and shared API client
+- [ ] Integrate shared validation contracts
+- [ ] Create reusable UI components
+- [ ] Implement loading, empty and error states
+
+### 11. Authentication
+
+- [ ] Registration page
+- [ ] Login page
+- [ ] Protected routes
+- [ ] Session restoration and logout
+- [ ] Role-based navigation
+
+### 12. Event Discovery
+
+- [ ] Upcoming events dashboard
+- [ ] Event details and ticket availability
+- [ ] Search and filtering
+- [ ] URL-synchronized filters
+- [ ] Responsive layout
+
+### 13. Ticket Booking
+
+- [ ] Ticket quantity selection
+- [ ] Booking confirmation
+- [ ] Availability validation
+- [ ] Booking success and error handling
+
+### 14. My Bookings
+
+- [ ] Booking history
+- [ ] Booking status and pricing
+- [ ] Cancellation confirmation
+- [ ] Refresh booking and event availability
+
+### 15. Admin Dashboard
+
+- [ ] Event management dashboard
+- [ ] Create and edit events
+- [ ] Add seats
+- [ ] Archive events
+- [ ] Admin access restrictions
+
+### 16. Frontend Verification
+
+- [ ] Component and integration tests
+- [ ] Accessibility and responsive design checks
+- [ ] Verify complete user and admin workflows
+- [ ] Run lint, typecheck and production build
+
+## Release and Submission
+
+### 17. Final Verification
+
+- [ ] Run complete test suites
+- [ ] Generate final coverage and test reports
+- [ ] Verify setup from a clean checkout
+- [ ] Review security and environment configuration
+
+### 18. Assessment Deliverables
+
+- [x] Initial project README
+- [x] My AI Usage section
+- [ ] Complete setup and usage documentation
+- [ ] Add application screenshots
+- [ ] Preserve AI conversation transcripts
+- [ ] Verify TDD commit history
+- [ ] Verify AI co-author trailers
+- [ ] Submit final repository
+
+## Development Workflow
+
+- Follow Test-Driven Development (Red-Green-Refactor).
+- Maintain clear separation of routes, controllers, services and repositories.
+- Keep shared validation contracts consistent across backend and frontend.
+- Include AI co-author trailers in AI-assisted commits.
+- Preserve AI conversation history in `prompts/`.
+- Mark tasks complete only after verification.
+- Complete backend implementation before starting frontend features.
