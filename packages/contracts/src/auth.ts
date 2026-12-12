@@ -10,12 +10,12 @@ const nameSchema = z.preprocess(
   z.string().min(1),
 );
 
-const emailSchema = z.preprocess(
+export const emailSchema = z.preprocess(
   (value) => (typeof value === "string" ? value.trim().toLowerCase() : value),
   z.email(),
 );
 
-const passwordSchema = z.string().min(8).max(128);
+export const passwordSchema = z.string().min(8).max(128);
 
 export const registerSchema = z.strictObject({
   name: nameSchema,

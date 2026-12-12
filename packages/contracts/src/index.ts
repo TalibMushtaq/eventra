@@ -1,6 +1,8 @@
 export {
+  emailSchema,
   loginSchema,
   meResponseSchema,
+  passwordSchema,
   publicUserSchema,
   registerSchema,
   type LoginInput,

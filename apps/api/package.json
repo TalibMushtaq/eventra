@@ -12,7 +12,7 @@
     "test:coverage": "dotenv run -f .env.test -- vitest run --coverage",
     "db:migrate": "prisma migrate dev",
     "db:migrate:test": "dotenv run -f .env.test -- prisma migrate deploy",
-    "db:seed": "prisma db seed"
+    "db:seed": "tsx src/seed/run-admin-seed.ts"
   },
   "dependencies": {
     "@app/contracts": "workspace:*",
