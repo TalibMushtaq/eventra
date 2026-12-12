@@ -2,7 +2,7 @@ import { loginSchema, registerSchema } from "@app/contracts";
 import type { User } from "@prisma/client";
 import type { Request, Response } from "express";
 import { AppError } from "../../errors/app-error.js";
-import { EmailAlreadyRegisteredError } from "./auth.errors.js";
+import { EmailAlreadyRegisteredError, InvalidCredentialsError } from "./auth.errors.js";
 import type { AuthService } from "./auth.service.js";
 
 function toPublicUser(user: User) {
@@ -34,9 +34,20 @@ export function createAuthController(authService: AuthService) {
 
     async login(request: Request, response: Response): Promise<void> {
       const input = loginSchema.parse(request.body);
-      const user = await authService.login(input);
 
-      response.status(200).json({ user: toPublicUser(user) });
+      try {
+        const user = await authService.login(input);
+        response.status(200).json({ user: toPublicUser(user) });
+      } catch (error) {
+        if (error instanceof InvalidCredentialsError) {
+          throw AppError.unauthorized(
+            "INVALID_CREDENTIALS",
+            "Invalid email or password.",
+          );
+        }
+
+        throw error;
+      }
     },
   };
 }
