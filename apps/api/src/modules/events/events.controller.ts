@@ -20,14 +20,17 @@ function toPublicEvent(event: Event): PublicEvent {
   };
 }
 
+/** The router already requires a session; this narrows the optional field. */
+function assertAuthenticated(request: Request): void {
+  if (!request.auth) {
+    throw AppError.unauthorized("UNAUTHENTICATED", "Authentication required.");
+  }
+}
+
 export function createEventsController(eventsService: EventsService) {
   return {
     async create(request: Request, response: Response): Promise<void> {
-      // The router already requires a session; this narrows the optional field
-      // for the type checker without trusting client input.
-      if (!request.auth) {
-        throw AppError.unauthorized("UNAUTHENTICATED", "Authentication required.");
-      }
+      assertAuthenticated(request);
 
       const input = createEventSchema.parse(request.body);
 
@@ -46,9 +49,7 @@ export function createEventsController(eventsService: EventsService) {
     },
 
     async list(request: Request, response: Response): Promise<void> {
-      if (!request.auth) {
-        throw AppError.unauthorized("UNAUTHENTICATED", "Authentication required.");
-      }
+      assertAuthenticated(request);
 
       const events = await eventsService.listUpcomingEvents();
 
