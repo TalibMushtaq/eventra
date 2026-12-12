@@ -43,6 +43,28 @@ describe("POST /api/auth/login", () => {
     expect(response.headers["set-cookie"]).toBeUndefined();
   });
 
+  it("returns the same generic 401 for a wrong password and an unknown email", async () => {
+    const app = createApp();
+    const registration = await registerUser(app);
+    expect(registration.status).toBe(201);
+
+    const wrongPassword = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "ada@example.com", password: "wrong horse battery" });
+    const unknownEmail = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "missing@example.com", password: "wrong horse battery" });
+
+    const expected = {
+      error: { code: "INVALID_CREDENTIALS", message: "Invalid email or password." },
+    };
+    expect(wrongPassword.status).toBe(401);
+    expect(wrongPassword.body).toEqual(expected);
+    expect(unknownEmail.status).toBe(401);
+    expect(unknownEmail.body).toEqual(expected);
+    expect(wrongPassword.body).toEqual(unknownEmail.body);
+  });
+
   it("rejects an invalid login body with the standard validation envelope", async () => {
     const response = await request(createApp())
       .post("/api/auth/login")
