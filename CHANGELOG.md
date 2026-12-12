@@ -1,3 +1,9 @@
+## [2026-12-13] - Centralized Express error handling
+**What changed:** Added `AppError` with factories for 400, 401, 403, 404, and 409; added a single error handler that maps `AppError`, Zod validation errors, and Prisma constraint/not-found errors into `{ error: { code, message } }`. Added a JSON 404 handler for unmatched routes and refactored registration to let service/repository errors bubble to the middleware instead of catching them in the controller.
+**Why:** Keep HTTP error formatting and status mapping in one place, avoid leaking unexpected failure details, and keep controllers focused on request/response handling.
+**Impact:** Registration behavior is preserved (`EMAIL_IN_USE` remains 409 and validation remains 400). Unknown routes now return the standard JSON 404. Unexpected errors return a sanitized 500. The API suite passes 33 tests across 7 files.
+**Follow-ups:** Add route-specific 401/403 usage as authentication and authorization handlers arrive.
+
 ## [2026-12-12] - Shared browser-safe contracts package
 **What changed:** Added `packages/contracts` (`@app/contracts`) with the registration Zod schema and `RegisterInput` type. Wired the workspace package into both `@app/api` and `@app/web`; the API controller and service now consume the shared schema/type. Added a browser-runtime web test for the contract and made Turbo build dependency packages before `dev`, `test`, and `typecheck`.
 **Why:** Development and production need one browser-safe definition of request contracts, with inferred types shared across the API and frontend.

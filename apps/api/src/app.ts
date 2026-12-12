@@ -1,5 +1,6 @@
 import express, { type Express } from "express";
 import { env } from "./env.js";
+import { errorHandler, notFoundHandler } from "./errors/error-handler.js";
 import { createArgon2PasswordHasher } from "./modules/auth/argon2-password-hasher.js";
 import { AuthController } from "./modules/auth/auth.controller.js";
 import { AuthRepository } from "./modules/auth/auth.repository.js";
@@ -36,6 +37,9 @@ export function createApp(): Express {
   app.use("/api/auth", createAuthRouter(authController));
   app.use("/api/events", createEventsRouter(eventsController));
   app.use("/api/bookings", createBookingsRouter(bookingsController));
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
   return app;
 }

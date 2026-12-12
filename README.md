@@ -82,6 +82,9 @@ the guard can verify that client's host.
   be 8–128 characters. Duplicate canonical emails return `409`, and unknown fields
   such as `role` return `400`.
 
+Errors use `{ error: { code, message } }` for 400, 401, 403, 404, and 409
+responses. Unexpected failures return a sanitized 500.
+
 ## Backend structure
 
 Each `apps/api/src/modules/<module>` separates `routes` (Express wiring),

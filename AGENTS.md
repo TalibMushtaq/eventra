@@ -23,6 +23,15 @@
   repository instead. Generated model types may be used for typing at the
   boundaries.
 
+## API errors
+
+- All HTTP errors use `{ error: { code, message } }`.
+- Throw `AppError` for expected failures at 400, 401, 403, 404, or 409; the
+  central error handler maps it.
+- Zod validation and Prisma constraint errors are mapped centrally.
+- Unexpected failures return a sanitized 500 without driver, query, or secret
+  details.
+
 ## Shared contracts
 
 - Browser-safe Zod schemas and inferred DTO types live in
