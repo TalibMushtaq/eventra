@@ -17,6 +17,8 @@ describe("loadEnv", () => {
       ARGON2_TIME_COST: 2,
       ARGON2_PARALLELISM: 1,
       TRUSTED_ORIGINS: ["http://localhost:5173"],
+      LOGIN_RATE_LIMIT_MAX: 5,
+      LOGIN_RATE_LIMIT_WINDOW_MS: 900_000,
     });
   });
 
@@ -28,6 +30,8 @@ describe("loadEnv", () => {
       ARGON2_TIME_COST: 2,
       ARGON2_PARALLELISM: 1,
       TRUSTED_ORIGINS: ["http://localhost:5173"],
+      LOGIN_RATE_LIMIT_MAX: 5,
+      LOGIN_RATE_LIMIT_WINDOW_MS: 900_000,
     });
   });
 

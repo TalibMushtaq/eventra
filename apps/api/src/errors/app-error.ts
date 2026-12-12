@@ -31,4 +31,8 @@ export class AppError extends Error {
   static unsupportedMediaType(code: string, message: string): AppError {
     return new AppError(415, code, message);
   }
+
+  static tooManyRequests(code: string, message: string): AppError {
+    return new AppError(429, code, message);
+  }
 }

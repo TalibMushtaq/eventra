@@ -31,6 +31,8 @@ const envSchema = z
           .filter(Boolean),
       )
       .pipe(z.array(z.url()).min(1)),
+    LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(5),
+    LOGIN_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).default(900_000),
   })
   .superRefine((value, ctx) => {
     // Production must not silently downgrade below the OWASP Argon2id baseline.
