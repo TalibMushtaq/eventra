@@ -1,11 +1,9 @@
-import { randomUUID } from "node:crypto";
-import type { Role } from "@prisma/client";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../../../app.js";
 import { disconnectPrisma, prisma } from "../../../prisma.js";
 import { resetDatabase } from "../../../../tests/database.js";
-import { createSessionToken, hashSessionToken } from "../../auth/session-token.js";
+import { createSessionFixture } from "../../../../tests/session-fixture.js";
 
 const trustedOrigin = "http://localhost:5173";
 
@@ -26,27 +24,6 @@ const validEvent = {
   ticketPriceMinor: 49950,
   capacity: 120,
 };
-
-async function createSession(role: Role = "USER") {
-  const token = createSessionToken().token;
-  const user = await prisma.user.create({
-    data: {
-      name: "Event Organizer",
-      email: `${randomUUID()}@example.com`,
-      passwordHash: "unused-hash",
-      role,
-    },
-  });
-  await prisma.session.create({
-    data: {
-      userId: user.id,
-      tokenHash: hashSessionToken(token),
-      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
-    },
-  });
-
-  return { user, token };
-}
 
 function postEvent(body: unknown, token?: string) {
   const agent = request(createApp()).post("/api/events");
@@ -69,7 +46,7 @@ function expectValidationError(response: { status: number; body: unknown }) {
 
 describe("POST /api/events", () => {
   it("creates an event for an admin and derives availability from capacity", async () => {
-    const { token } = await createSession("ADMIN");
+    const { token } = await createSessionFixture("ADMIN");
 
     const response = await postEvent(
       {
@@ -170,7 +147,7 @@ describe("POST /api/events", () => {
       body: { ...validEvent, capacity: "120" },
     },
   ])("rejects $label", async ({ body }) => {
-    const { token } = await createSession("ADMIN");
+    const { token } = await createSessionFixture("ADMIN");
 
     const response = await postEvent(body, token);
 
@@ -182,7 +159,7 @@ describe("POST /api/events", () => {
     { label: "seatsAvailable", value: 500 },
     { label: "deletedAt", value: "2030-01-01T00:00:00.000Z" },
   ])("rejects a client-supplied $label", async ({ label, value }) => {
-    const { token } = await createSession("ADMIN");
+    const { token } = await createSessionFixture("ADMIN");
 
     const response = await postEvent({ ...validEvent, [label]: value }, token);
 
@@ -201,7 +178,7 @@ describe("POST /api/events", () => {
   });
 
   it("rejects an ordinary user", async () => {
-    const { token } = await createSession("USER");
+    const { token } = await createSessionFixture("USER");
 
     const response = await postEvent(validEvent, token);
 
