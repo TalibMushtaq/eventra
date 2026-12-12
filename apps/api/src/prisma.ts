@@ -13,7 +13,8 @@ const clientDatabaseUrls = new WeakMap<PrismaClient, string>();
 export function createPrismaClient(databaseUrl: string = env.DATABASE_URL): PrismaClient {
   const client = new PrismaClient({
     datasources: { db: { url: databaseUrl } },
-    log: env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
+    // Prisma error logs can include query arguments; keep raw errors out of logs.
+    log: env.NODE_ENV === "development" ? ["warn"] : [],
   });
   clientDatabaseUrls.set(client, databaseUrl);
   return client;
