@@ -1,0 +1,61 @@
+import { z } from "zod";
+
+/**
+ * Browser-safe event contracts shared by the API and frontend.
+ *
+ * Keep this file free of Node-only APIs, Prisma, and secrets.
+ */
+
+// Event columns are PostgreSQL INTEGER, so reject values the database cannot
+// store instead of turning a driver overflow into a 500 response.
+const POSTGRES_INTEGER_MAX = 2_147_483_647;
+
+const trimmedText = (maxLength: number) =>
+  z.preprocess(
+    (value) => (typeof value === "string" ? value.trim() : value),
+    z.string().min(1).max(maxLength),
+  );
+
+/**
+ * Codes are canonicalized before they reach the database, where a check
+ * constraint enforces the same trim-and-uppercase form. Canonical storage
+ * makes uniqueness case- and surrounding-space-insensitive.
+ */
+export const eventCodeSchema = z.preprocess(
+  (value) => (typeof value === "string" ? value.trim().toUpperCase() : value),
+  z.string().min(1).max(64),
+);
+
+export const createEventSchema = z.strictObject({
+  eventCode: eventCodeSchema,
+  name: trimmedText(200),
+  venue: trimmedText(200),
+  category: trimmedText(100),
+  // Requiring an offset keeps the stored instant independent of the server's
+  // zone and of the client's local time.
+  startsAt: z.iso.datetime({ offset: true }),
+  ticketPriceMinor: z.number().int().min(0).max(POSTGRES_INTEGER_MAX),
+  // Capacity is the only inventory field a client may set. Availability is
+  // derived by the service so the two counters cannot be initialized apart.
+  capacity: z.number().int().min(1).max(POSTGRES_INTEGER_MAX),
+});
+
+export const eventSchema = z.strictObject({
+  id: z.uuid(),
+  eventCode: z.string().min(1),
+  name: z.string().min(1),
+  venue: z.string().min(1),
+  category: z.string().min(1),
+  startsAt: z.iso.datetime(),
+  ticketPriceMinor: z.number().int().min(0),
+  capacity: z.number().int().min(1),
+  seatsAvailable: z.number().int().min(0),
+});
+
+export const createEventResponseSchema = z.strictObject({
+  event: eventSchema,
+});
+
+export type CreateEventInput = z.infer<typeof createEventSchema>;
+export type PublicEvent = z.infer<typeof eventSchema>;
+export type CreateEventResponse = z.infer<typeof createEventResponseSchema>;

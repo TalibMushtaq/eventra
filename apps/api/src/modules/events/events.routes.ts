@@ -1,6 +1,15 @@
-import { Router } from "express";
+import { Router, type RequestHandler } from "express";
+import { requireAdmin } from "../auth/admin.middleware.js";
+import type { EventsController } from "./events.controller.js";
 
-/** Event endpoints will be registered here as the module is implemented. */
-export function createEventsRouter(): Router {
-  return Router();
+export function createEventsRouter(
+  controller: EventsController,
+  authenticationMiddleware: RequestHandler,
+): Router {
+  const router = Router();
+
+  // Creation is an admin action; authenticated listing arrives with discovery.
+  router.post("/", authenticationMiddleware, requireAdmin, controller.create);
+
+  return router;
 }

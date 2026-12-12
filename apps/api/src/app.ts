@@ -18,7 +18,10 @@ import {
   shouldUseSecureCookies,
 } from "./modules/auth/session-cookie.js";
 import { createBookingsRouter } from "./modules/bookings/bookings.routes.js";
+import { createEventsController } from "./modules/events/events.controller.js";
+import { createEventsRepository } from "./modules/events/events.repository.js";
 import { createEventsRouter } from "./modules/events/events.routes.js";
+import { createEventsService } from "./modules/events/events.service.js";
 import { prisma } from "./prisma.js";
 
 export function createApp(): Express {
@@ -49,6 +52,9 @@ export function createApp(): Express {
     secureCookies: shouldUseSecureCookies(env.NODE_ENV),
   });
   const authenticationMiddleware = createAuthenticationMiddleware(authService);
+  const eventsRepository = createEventsRepository(prisma);
+  const eventsService = createEventsService(eventsRepository);
+  const eventsController = createEventsController(eventsService);
   const loginRateLimiter = createLoginRateLimiter({
     limit: env.LOGIN_RATE_LIMIT_MAX,
     windowMs: env.LOGIN_RATE_LIMIT_WINDOW_MS,
@@ -58,7 +64,7 @@ export function createApp(): Express {
     "/api/auth",
     createAuthRouter(authController, loginRateLimiter, authenticationMiddleware),
   );
-  app.use("/api/events", createEventsRouter());
+  app.use("/api/events", createEventsRouter(eventsController, authenticationMiddleware));
   app.use("/api/bookings", createBookingsRouter());
 
   app.use(notFoundHandler);
