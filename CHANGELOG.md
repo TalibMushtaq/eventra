@@ -1,3 +1,9 @@
+## [2026-12-13] - Admin event updates
+**What changed:** Added `PUT /api/events/:id` behind authentication and `requireAdmin`. `updateEventSchema` accepts only `eventCode`, `name`, `venue`, `category`, `startsAt`, and `ticketPriceMinor`, so `capacity` and `seatsAvailable` are rejected and preserved. The service runs in one transaction: parameterized `SELECT … FOR UPDATE` on the event row, re-read under the lock, then a write. It returns `404` for missing or archived events, `409 EVENT_CODE_IN_USE` for another event's code, `409 EVENT_ALREADY_STARTED` when a started event would move into the future, and `409 EVENT_HAS_CONFIRMED_BOOKINGS` when a confirmed sale would have its deadline moved. Renamed the single-resource response schema to `eventResponseSchema` and centralized domain-error mapping. Added 24 tests, including a held-lock case that proves the update waits.
+**Why:** Admins need to correct event details without touching sold inventory, and later booking transactions must contend on the same row so a reschedule cannot race a sale.
+**Impact:** API suite: 164 tests across 22 files pass uncached; typecheck and build pass. Add-seats and archive remain unimplemented, and no booking route exists yet.
+**Follow-ups:** Reuse `lockEventForUpdate` when booking and cancellation are implemented; keep inventory out of `PUT`.
+
 ## [2026-12-13] - Wrapped event list responses
 **What changed:** `GET /api/events` now returns `{ events: [...] }` instead of a bare array, and `eventsResponseSchema` is a strict object wrapping the array. Updated the list tests, `README.md`, `AGENTS.md`, and `plan.md`, which also now uses `EVENT_CODE_IN_USE` in its error example instead of `DUPLICATE_EVENT_CODE`.
 **Why:** Wrapping the collection reserves room for pagination metadata so adding it later is not a breaking contract change; the planning documents should match the implemented error code.

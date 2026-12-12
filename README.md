@@ -114,6 +114,15 @@ the guard can verify that client's host.
   wrapper leaves room for pagination metadata later. Sold-out events are
   included, and an event at or past its start instant is excluded. Anonymous
   requests return `401 UNAUTHENTICATED`.
+- `PUT /api/events/:id` — admin-only, and replaces only the editable fields
+  (`eventCode`, `name`, `venue`, `category`, `startsAt`, `ticketPriceMinor`).
+  Inventory fields are rejected with `400` and the stored `capacity` and
+  `seatsAvailable` are preserved. An event may keep its own code; another
+  event's code returns `409 EVENT_CODE_IN_USE`. Missing or archived events
+  return `404`, moving a started event's start into the future returns
+  `409 EVENT_ALREADY_STARTED`, and rescheduling after a confirmed booking
+  returns `409 EVENT_HAS_CONFIRMED_BOOKINGS`. The lock, read, and write share
+  one transaction, with a parameterized `SELECT … FOR UPDATE` taken first.
 
 Authentication middleware validates the `session` cookie, loads the current
 user role from the database, and attaches `{ userId, role, sessionId }` to
@@ -142,7 +151,7 @@ wiring), `controllers` (validation and HTTP responses), `services` (business
 rules and transaction orchestration), and `repositories` (Prisma queries).
 Layers are plain functions built by small factories, with dependencies passed
 explicitly. Auth, admin event creation, and upcoming-event listing are
-implemented; event management, search, and bookings endpoints are route-only
+implemented; add-seats, archive, search, and bookings endpoints are route-only
 placeholders.
 
 ## Shared contracts

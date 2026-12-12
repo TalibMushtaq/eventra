@@ -64,14 +64,25 @@
 
 ## Events
 
-- `POST /api/events` requires `ADMIN`; `GET /api/events` requires any session.
+- `POST /api/events` and `PUT /api/events/:id` require `ADMIN`;
+  `GET /api/events` requires any session.
 - `eventCode` is canonicalized to trimmed uppercase in `@app/contracts` and a
   database check enforces the same form. Uniqueness is global, so archived rows
   keep their code reserved. Translate Prisma `P2002` in the repository and
   return `409 EVENT_CODE_IN_USE`.
 - `capacity` is the only client-settable inventory field. The service derives
   `seatsAvailable` from it on creation; never accept availability, `deletedAt`,
-  or other server state from a client (the schema is strict).
+  or other server state from a client (the schemas are strict).
+- `PUT /api/events/:id` is admin-only and replaces only the editable fields.
+  Inventory fields are rejected by the strict schema and preserved from the
+  stored row; an event keeps its own code but stealing another's returns
+  `409 EVENT_CODE_IN_USE`. Missing or archived rows return `404`. Moving a
+  started event's start forward returns `409 EVENT_ALREADY_STARTED`, and
+  rescheduling after a confirmed booking returns
+  `409 EVENT_HAS_CONFIRMED_BOOKINGS`.
+- Updates take a parameterized `SELECT id FROM "Event" WHERE id = $1 FOR UPDATE`
+  inside a transaction before reading state. Future booking code must use the
+  same lock and must not read mutable state before acquiring it.
 - `startsAt` must be an ISO timestamp with an explicit offset. Integer inputs
   are bounded to PostgreSQL's `INTEGER` range at the contract boundary.
 - Listing returns `{ events: [...] }`, filters `deletedAt IS NULL` and

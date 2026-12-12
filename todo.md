@@ -49,7 +49,7 @@
 
 ### 05. Event Management
 
-- [ ] Update events (admin)
+- [x] Update events (admin)
 - [ ] Add available seats (admin)
 - [ ] Archive events (admin)
 - [ ] Enforce inventory and booking constraints
