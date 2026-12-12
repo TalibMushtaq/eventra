@@ -34,7 +34,7 @@ export function createAuthService(
       });
     },
 
-    async login(input: LoginInput): Promise<{ user: User; token: string }> {
+    async login(input: LoginInput): Promise<{ user: User; token: string; expiresAt: Date }> {
       const user = await authRepository.findUserByEmail(input.email);
       const passwordHash = user?.passwordHash ?? (await dummyPasswordHash);
       const passwordMatches = await passwordHasher.verify(input.password, passwordHash);
@@ -44,14 +44,15 @@ export function createAuthService(
       }
 
       const { token, tokenHash } = createSessionToken();
+      const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
       await authRepository.createSession({
         userId: user.id,
         tokenHash,
-        expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+        expiresAt,
       });
 
-      // The controller decides how to deliver the raw token; it stays out of JSON.
-      return { user, token };
+      // The controller delivers the raw token in a cookie; it stays out of JSON.
+      return { user, token, expiresAt };
     },
   };
 }

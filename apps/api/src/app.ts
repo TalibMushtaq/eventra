@@ -12,6 +12,7 @@ import { createAuthRepository } from "./modules/auth/auth.repository.js";
 import { createAuthRouter } from "./modules/auth/auth.routes.js";
 import { createAuthService } from "./modules/auth/auth.service.js";
 import { createLoginRateLimiter } from "./modules/auth/login-rate-limiter.js";
+import { shouldUseSecureCookies } from "./modules/auth/session-cookie.js";
 import { createBookingsRouter } from "./modules/bookings/bookings.routes.js";
 import { createEventsRouter } from "./modules/events/events.routes.js";
 import { prisma } from "./prisma.js";
@@ -35,7 +36,9 @@ export function createApp(): Express {
   const passwordHasher = createArgon2PasswordHasher(env);
   const authRepository = createAuthRepository(prisma);
   const authService = createAuthService(authRepository, passwordHasher);
-  const authController = createAuthController(authService);
+  const authController = createAuthController(authService, {
+    secureCookies: shouldUseSecureCookies(env.NODE_ENV),
+  });
   const loginRateLimiter = createLoginRateLimiter({
     limit: env.LOGIN_RATE_LIMIT_MAX,
     windowMs: env.LOGIN_RATE_LIMIT_WINDOW_MS,
