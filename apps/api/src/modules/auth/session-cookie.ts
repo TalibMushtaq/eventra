@@ -11,15 +11,21 @@ export function shouldUseSecureCookies(nodeEnv: string): boolean {
   return nodeEnv === "production";
 }
 
-export function createSessionCookieOptions({
-  secure,
-  expiresAt,
-}: SessionCookieOptions): CookieOptions {
+function sessionCookieAttributes(secure: boolean): CookieOptions {
   return {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
     secure,
+  };
+}
+
+export function createSessionCookieOptions({
+  secure,
+  expiresAt,
+}: SessionCookieOptions): CookieOptions {
+  return {
+    ...sessionCookieAttributes(secure),
     expires: expiresAt,
   };
 }
@@ -30,6 +36,10 @@ export function setSessionCookie(
   options: SessionCookieOptions,
 ): void {
   response.cookie(SESSION_COOKIE_NAME, token, createSessionCookieOptions(options));
+}
+
+export function clearSessionCookie(response: Response, secure: boolean): void {
+  response.clearCookie(SESSION_COOKIE_NAME, sessionCookieAttributes(secure));
 }
 
 export function getSessionToken(cookieHeader: string | undefined): string | undefined {

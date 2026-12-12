@@ -8,7 +8,7 @@ import {
   InvalidSessionError,
 } from "./auth.errors.js";
 import type { AuthService } from "./auth.service.js";
-import { setSessionCookie } from "./session-cookie.js";
+import { clearSessionCookie, setSessionCookie } from "./session-cookie.js";
 
 function toPublicUser(user: User): PublicUser {
   return {
@@ -83,6 +83,18 @@ export function createAuthController(
 
         throw error;
       }
+    },
+
+    async logout(request: Request, response: Response): Promise<void> {
+      const auth = request.auth;
+
+      if (!auth) {
+        throw AppError.unauthorized("UNAUTHENTICATED", "Authentication required.");
+      }
+
+      await authService.revokeSession(auth.sessionId);
+      clearSessionCookie(response, options.secureCookies);
+      response.status(204).end();
     },
   };
 }

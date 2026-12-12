@@ -47,6 +47,13 @@ export function createAuthRepository(db: PrismaClient) {
     async findUserById(id: string): Promise<User | null> {
       return db.user.findUnique({ where: { id } });
     },
+
+    async revokeSession(id: string, revokedAt: Date): Promise<void> {
+      await db.session.update({
+        where: { id },
+        data: { revokedAt },
+      });
+    },
   };
 }
 

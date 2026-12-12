@@ -83,6 +83,10 @@ export function createAuthService(
 
       return user;
     },
+
+    async revokeSession(sessionId: string): Promise<void> {
+      await authRepository.revokeSession(sessionId, new Date());
+    },
   };
 }
 

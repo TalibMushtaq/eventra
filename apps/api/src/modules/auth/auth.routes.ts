@@ -10,5 +10,6 @@ export function createAuthRouter(
   router.post("/register", controller.register);
   router.post("/login", loginRateLimiter, controller.login);
   router.get("/me", authenticationMiddleware, controller.me);
+  router.post("/logout", authenticationMiddleware, controller.logout);
   return router;
 }
