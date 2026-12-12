@@ -2,18 +2,12 @@ import { createHash } from "node:crypto";
 import type { User } from "@prisma/client";
 import { describe, expect, it, vi } from "vitest";
 import { InvalidCredentialsError } from "./auth.errors.js";
-import type { AuthRepository } from "./auth.repository.js";
+import type { AuthRepository, CreateSessionData } from "./auth.repository.js";
 import { createAuthService } from "./auth.service.js";
 import type { PasswordHasher } from "./password-hasher.js";
 
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const CLOCK_TOLERANCE_MS = 5_000;
-
-interface CapturedSession {
-  userId: string;
-  tokenHash: string;
-  expiresAt: Date;
-}
 
 const user: User = {
   id: "00000000-0000-0000-0000-000000000001",
@@ -26,12 +20,12 @@ const user: User = {
 
 function createRepository(
   findUserByEmail: AuthRepository["findUserByEmail"],
-  sessions: CapturedSession[] = [],
+  sessions: CreateSessionData[] = [],
 ): AuthRepository {
   return {
     createUser: vi.fn(),
     findUserByEmail,
-    createSession: vi.fn(async (data: CapturedSession) => {
+    createSession: vi.fn(async (data: CreateSessionData) => {
       sessions.push(data);
     }),
   } as unknown as AuthRepository;
@@ -46,7 +40,7 @@ function createHasher(verifyResult: boolean): PasswordHasher {
 
 describe("AuthService login", () => {
   it("verifies a dummy hash and creates no session when the email does not exist", async () => {
-    const sessions: CapturedSession[] = [];
+    const sessions: CreateSessionData[] = [];
     const hasher = createHasher(false);
     const service = createAuthService(createRepository(async () => null, sessions), hasher);
 
@@ -60,19 +54,19 @@ describe("AuthService login", () => {
   });
 
   it("creates a unique digest-only session with a 24-hour expiry for each login", async () => {
-    const sessions: CapturedSession[] = [];
+    const sessions: CreateSessionData[] = [];
     const hasher = createHasher(true);
     const service = createAuthService(createRepository(async () => user, sessions), hasher);
     const before = Date.now();
 
-    const first = (await service.login({
+    const first = await service.login({
       email: user.email,
       password: "correct password",
-    })) as unknown as { user: User; token: string };
-    const second = (await service.login({
+    });
+    const second = await service.login({
       email: user.email,
       password: "correct password",
-    })) as unknown as { user: User; token: string };
+    });
     const after = Date.now();
 
     expect(first.user).toBe(user);
@@ -99,7 +93,7 @@ describe("AuthService login", () => {
   });
 
   it("creates no session when an existing user supplies the wrong password", async () => {
-    const sessions: CapturedSession[] = [];
+    const sessions: CreateSessionData[] = [];
     const hasher = createHasher(false);
     const service = createAuthService(createRepository(async () => user, sessions), hasher);
 

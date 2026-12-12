@@ -21,7 +21,7 @@ async function registerUser(app: ReturnType<typeof createApp>) {
 }
 
 describe("POST /api/auth/login", () => {
-  it("authenticates a canonical email and returns a public user without a session", async () => {
+  it("authenticates a canonical email and returns a public user without a cookie", async () => {
     const app = createApp();
     const registration = await registerUser(app);
     expect(registration.status).toBe(201);
