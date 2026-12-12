@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   SESSION_COOKIE_NAME,
   createSessionCookieOptions,
+  getSessionToken,
   shouldUseSecureCookies,
 } from "./session-cookie.js";
 
@@ -23,5 +24,11 @@ describe("session cookie configuration", () => {
     expect(shouldUseSecureCookies("production")).toBe(true);
     expect(shouldUseSecureCookies("development")).toBe(false);
     expect(shouldUseSecureCookies("test")).toBe(false);
+  });
+
+  it("extracts the session token and rejects malformed cookies", () => {
+    expect(getSessionToken("theme=dark; session=abc.def; other=1")).toBe("abc.def");
+    expect(getSessionToken(undefined)).toBeUndefined();
+    expect(getSessionToken("session=%E0%A4%A")).toBeUndefined();
   });
 });
