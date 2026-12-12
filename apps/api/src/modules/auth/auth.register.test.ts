@@ -40,4 +40,30 @@ describe("POST /api/auth/register", () => {
     expect(stored?.passwordHash).toBeTruthy();
     expect(stored?.passwordHash).not.toBe("correct horse battery");
   });
+
+  it("rejects a duplicate canonical email with a conflict", async () => {
+    const registration = {
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      password: "correct horse battery",
+    };
+
+    const first = await request(createApp()).post("/api/auth/register").send(registration);
+    expect(first.status).toBe(201);
+
+    const duplicate = await request(createApp())
+      .post("/api/auth/register")
+      .send({ ...registration, email: "  ADA@Example.COM " });
+
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body).toEqual({
+      error: {
+        code: "EMAIL_IN_USE",
+        message: expect.any(String),
+      },
+    });
+
+    const stored = await prisma.user.count({ where: { email: "ada@example.com" } });
+    expect(stored).toBe(1);
+  });
 });
