@@ -255,6 +255,16 @@ describe("duplicate event codes", () => {
     const secondDb = createPrismaClient();
 
     try {
+      const [firstConnection] = await firstDb.$queryRaw<Array<{ pid: number }>>`
+        SELECT pg_backend_pid() AS pid
+      `;
+      const [secondConnection] = await secondDb.$queryRaw<Array<{ pid: number }>>`
+        SELECT pg_backend_pid() AS pid
+      `;
+      // Prove the race really is connection-independent rather than trusting
+      // that two clients happen to be configured differently.
+      expect(firstConnection?.pid).not.toBe(secondConnection?.pid);
+
       const [first, second] = await Promise.all([
         postEvent(validEvent, token, createApp({ prisma: firstDb })),
         postEvent(validEvent, token, createApp({ prisma: secondDb })),
