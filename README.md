@@ -109,6 +109,10 @@ the guard can verify that client's host.
   duplicate canonical code, including one still held by an archived event,
   returns `409 EVENT_CODE_IN_USE`; the database unique index decides, so
   simultaneous creates cannot both succeed.
+- `GET /api/events` — requires a session (either role) and returns a bare array
+  of upcoming, non-archived events ordered by `startsAt` ascending then `id`
+  ascending. Sold-out events are included, and an event at or past its start
+  instant is excluded. Anonymous requests return `401 UNAUTHENTICATED`.
 
 Authentication middleware validates the `session` cookie, loads the current
 user role from the database, and attaches `{ userId, role, sessionId }` to
@@ -136,8 +140,9 @@ Each implemented `apps/api/src/modules/<module>` separates `routes` (Express
 wiring), `controllers` (validation and HTTP responses), `services` (business
 rules and transaction orchestration), and `repositories` (Prisma queries).
 Layers are plain functions built by small factories, with dependencies passed
-explicitly. Auth and admin event creation are implemented; the remaining events
-and bookings endpoints are route-only placeholders.
+explicitly. Auth, admin event creation, and upcoming-event listing are
+implemented; event management, search, and bookings endpoints are route-only
+placeholders.
 
 ## Shared contracts
 

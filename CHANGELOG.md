@@ -1,3 +1,9 @@
+## [2026-12-13] - Upcoming event listing
+**What changed:** Added `GET /api/events` behind the authentication middleware for any signed-in role. `findUpcomingEvents(now)` in `events.repository.ts` filters `deletedAt: null` and `startsAt > now`, orders by `startsAt` then `id`, and leaves availability unfiltered so sold-out events still appear. The controller returns a bare array projected through `toPublicEvent`, and `@app/contracts` gains `eventsResponseSchema`. Added 8 tests: authenticated listing and shape, anonymous `401`, empty result, past and archived exclusion, sold-out inclusion, ordering with a same-instant id tie-break, and a repository-level check that the exact start instant counts as started.
+**Why:** Discovery must never show an event that has already begun or been archived, while a sold-out event stays visible so users understand why booking is unavailable.
+**Impact:** The API now exposes its first read model for events. Event management, search, and bookings remain unimplemented. API suite: 140 tests across 21 files pass uncached; typecheck passes.
+**Follow-ups:** Add search filters and admin management as separate slices.
+
 ## [2026-12-13] - Duplicate event codes
 **What changed:** `createEventsRepository` now catches Prisma `P2002` and throws `EventCodeInUseError`, which `events.controller.ts` maps to `409 EVENT_CODE_IN_USE` with "That event code is already in use." No pre-read is used, so the unique index remains the sole authority; archived rows keep their code and collide the same way. Added four tests for exact, case-and-space, archived-code, and concurrent collisions. The concurrency test builds two apps from separate Prisma clients and asserts exactly one `201` and one `409` with a single stored row. `createApp` now accepts an optional `prisma` client for that purpose.
 **Why:** Two admins can submit the same code at once, and a pre-check would still allow both inserts to pass the read before either commits.

@@ -44,7 +44,7 @@
 - [x] Event database model and constraints
 - [x] Create events (admin)
 - [x] Handle duplicate event codes and concurrent creation
-- [ ] List upcoming events
+- [x] List upcoming events
 
 ### 05. Event Management
 
