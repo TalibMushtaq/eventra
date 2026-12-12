@@ -1,3 +1,9 @@
+## [2026-12-13] - Reindex exported AI transcripts
+**What changed:** Renamed the scaffold transcript to `prompts/01-scaffold.md` (byte-identical), added `prompts/02-backend-foundation-and-authentication.md`, and added `prompts/readme.md` indexing the sessions, tools used, and the preservation policy. Transcript content is unmodified.
+**Why:** OpenCode exports use generated filenames; descriptive sequential names make the AI-assisted history navigable during assessment review.
+**Impact:** Documentation only. No source, configuration, or test changes.
+**Follow-ups:** Add an index row and a new numbered transcript whenever a session is exported at a milestone.
+
 ## [2026-12-13] - Fix concurrent admin seed race
 **What changed:** When concurrent seed runs both attempt to create the same admin, the loser now catches Prisma `P2002`, re-reads the winning row, and returns `unchanged` when it is an `ADMIN`. If the winning row is an ordinary `USER`, the seed still throws `AdminSeedCollisionError` without promoting it. Added deterministic concurrent-create and raced-collision tests.
 **Why:** Two first-time seed processes could race past the initial lookup and produce a unique-constraint failure instead of an idempotent result.
