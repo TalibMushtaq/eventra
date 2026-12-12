@@ -91,6 +91,12 @@ the guard can verify that client's host.
   passwords and unknown emails both return `401 INVALID_CREDENTIALS`. Repeated
   attempts return `429 TOO_MANY_REQUESTS`.
 
+Authentication middleware validates the `session` cookie, loads the current
+user role from the database, and attaches `{ userId, role, sessionId }` to
+`request.auth` for protected routes. Missing or invalid sessions return
+`401 UNAUTHENTICATED`. Admin authorization, `/me`, and logout are not
+implemented yet.
+
 Errors use `{ error: { code, message } }` for 400, 401, 403, 404, 409, and 413
 responses. Unexpected failures return a sanitized 500 and are logged without
 raw error details.

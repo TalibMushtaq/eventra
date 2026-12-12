@@ -1,10 +1,10 @@
-import { createHash } from "node:crypto";
 import type { User } from "@prisma/client";
 import { describe, expect, it, vi } from "vitest";
 import { InvalidCredentialsError } from "./auth.errors.js";
 import type { AuthRepository, CreateSessionData } from "./auth.repository.js";
 import { createAuthService } from "./auth.service.js";
 import type { PasswordHasher } from "./password-hasher.js";
+import { hashSessionToken } from "./session-token.js";
 
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const CLOCK_TOLERANCE_MS = 5_000;
@@ -28,6 +28,7 @@ function createRepository(
     createSession: vi.fn(async (data: CreateSessionData) => {
       sessions.push(data);
     }),
+    findSessionWithUserByTokenHash: vi.fn(),
   } as unknown as AuthRepository;
 }
 
@@ -82,7 +83,7 @@ describe("AuthService login", () => {
       expect(session.userId).toBe(user.id);
       expect(session.tokenHash).toMatch(/^[a-f0-9]{64}$/);
       expect(session.tokenHash).not.toBe(token);
-      expect(session.tokenHash).toBe(createHash("sha256").update(token).digest("hex"));
+      expect(session.tokenHash).toBe(hashSessionToken(token));
       expect(session.expiresAt.getTime()).toBeGreaterThanOrEqual(
         before + SESSION_TTL_MS - CLOCK_TOLERANCE_MS,
       );

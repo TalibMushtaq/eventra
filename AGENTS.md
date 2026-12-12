@@ -10,7 +10,12 @@
   HttpOnly, Path=/, SameSite=Lax, Secure in production, with expiry aligned to
   the database session. Never put the raw token or digest in JSON or logs.
 - Cookie configuration lives in `session-cookie.ts` so logout can reuse it.
-  Authentication middleware and logout are not implemented yet.
+- Authentication middleware reads the `session` cookie, hashes the token with
+  SHA-256, validates expiry and revocation through the repository, and attaches
+  `{ userId, role, sessionId }` to `request.auth`. It returns
+  `401 UNAUTHENTICATED` for missing, malformed, invalid, expired, or revoked
+  sessions. The current role is read from the database on every request.
+- Admin authorization, `/me`, and logout are not implemented yet.
 - Hash params come from config: cheap in `.env.test`, OWASP-or-stronger in
   production.
 - Password length: min 8, max 128 (Zod).

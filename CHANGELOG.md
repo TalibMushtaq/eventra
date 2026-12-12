@@ -1,3 +1,9 @@
+## [2026-12-13] - Session authentication middleware
+**What changed:** Added `createAuthenticationMiddleware`, which reads the `session` cookie, hashes the opaque token with SHA-256, loads the session and current user through the repository, rejects missing/malformed/invalid/expired/revoked sessions with `401 UNAUTHENTICATED`, and attaches a typed `{ userId, role, sessionId }` context to `request.auth`. Extracted shared token utilities and cookie extraction for reuse.
+**Why:** Protected routes need one consistent session validation path that reads the current role from the database on every request.
+**Impact:** Authentication failures use the standard error envelope. The middleware is ready for protected routes; no admin authorization, `/me`, or logout was added.
+**Follow-ups:** Add admin authorization, `/me`, and logout in later phases.
+
 ## [2026-12-13] - Login session cookie
 **What changed:** Successful login now sets the raw opaque session token in a host-only cookie named `session` with `HttpOnly`, `Path=/`, `SameSite=Lax`, a 24-hour expiry aligned to the database session, and `Secure` enabled in production. Cookie options are centralized in `session-cookie.ts`; tests cover attributes, environment-specific Secure behavior, failed logins issuing no cookie, cookie-to-digest matching, and public-user-only JSON.
 **Why:** Deliver the session token to the browser safely without exposing it in JSON or logs, and keep the cookie lifetime synchronized with server-side session state.
