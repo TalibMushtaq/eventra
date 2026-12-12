@@ -65,6 +65,30 @@ describe("POST /api/auth/login", () => {
     expect(wrongPassword.body).toEqual(unknownEmail.body);
   });
 
+  it("rate limits repeated login attempts", async () => {
+    const app = createApp();
+    const attempt = () =>
+      request(app)
+        .post("/api/auth/login")
+        .send({ email: "missing@example.com", password: "wrong horse battery" });
+
+    const first = await attempt();
+    const second = await attempt();
+    const third = await attempt();
+    const fourth = await attempt();
+
+    expect(first.status).toBe(401);
+    expect(second.status).toBe(401);
+    expect(third.status).toBe(401);
+    expect(fourth.status).toBe(429);
+    expect(fourth.body).toEqual({
+      error: {
+        code: "TOO_MANY_REQUESTS",
+        message: "Too many login attempts. Try again later.",
+      },
+    });
+  });
+
   it("rejects an invalid login body with the standard validation envelope", async () => {
     const response = await request(createApp())
       .post("/api/auth/login")
