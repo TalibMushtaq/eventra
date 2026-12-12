@@ -83,11 +83,13 @@ the guard can verify that client's host.
   be 8–128 characters. Duplicate canonical emails return `409`, and unknown fields
   such as `role` return `400`.
 - `POST /api/auth/login` — verifies `{ email, password }` against the canonical
-  email and Argon2id hash, then creates a Session row containing only a SHA-256
-  token digest with a 24-hour expiry. It returns the public user; raw tokens and
-  digests are never returned in JSON and cookie issuance is not implemented yet.
-  Wrong passwords and unknown emails both return `401 INVALID_CREDENTIALS`.
-  Repeated attempts return `429 TOO_MANY_REQUESTS`.
+  email and Argon2id hash, creates a Session row containing only a SHA-256 token
+  digest with a 24-hour expiry, and sets the raw token in a host-only `session`
+  cookie. The cookie is HttpOnly, Path=/, SameSite=Lax, expires with the database
+  session, and is Secure in production. The response body contains only the
+  public user; raw tokens and digests never appear in JSON or logs. Wrong
+  passwords and unknown emails both return `401 INVALID_CREDENTIALS`. Repeated
+  attempts return `429 TOO_MANY_REQUESTS`.
 
 Errors use `{ error: { code, message } }` for 400, 401, 403, 404, 409, and 413
 responses. Unexpected failures return a sanitized 500 and are logged without

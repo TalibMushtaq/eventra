@@ -6,8 +6,11 @@
   injected into the auth service.
 - Session tokens stay `crypto.randomBytes` + SHA-256. Successful login creates
   a Session row with a 32-byte Base64URL token's SHA-256 digest and an absolute
-  24-hour expiry. Never return or log the raw token or digest; cookie issuance is
-  a separate step.
+  24-hour expiry, then sets the raw token in a host-only `session` cookie:
+  HttpOnly, Path=/, SameSite=Lax, Secure in production, with expiry aligned to
+  the database session. Never put the raw token or digest in JSON or logs.
+- Cookie configuration lives in `session-cookie.ts` so logout can reuse it.
+  Authentication middleware and logout are not implemented yet.
 - Hash params come from config: cheap in `.env.test`, OWASP-or-stronger in
   production.
 - Password length: min 8, max 128 (Zod).

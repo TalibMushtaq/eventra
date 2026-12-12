@@ -1,3 +1,9 @@
+## [2026-12-13] - Login session cookie
+**What changed:** Successful login now sets the raw opaque session token in a host-only cookie named `session` with `HttpOnly`, `Path=/`, `SameSite=Lax`, a 24-hour expiry aligned to the database session, and `Secure` enabled in production. Cookie options are centralized in `session-cookie.ts`; tests cover attributes, environment-specific Secure behavior, failed logins issuing no cookie, cookie-to-digest matching, and public-user-only JSON.
+**Why:** Deliver the session token to the browser safely without exposing it in JSON or logs, and keep the cookie lifetime synchronized with server-side session state.
+**Impact:** Successful login responses now include a `Set-Cookie` header. The response body remains `{ user }` with no token or digest fields. No authentication middleware or logout was added.
+**Follow-ups:** Add authentication middleware and logout, reusing the centralized cookie configuration.
+
 ## [2026-12-13] - Login session creation
 **What changed:** Successful login now generates a 32-byte Base64URL token with `crypto.randomBytes`, hashes it with SHA-256, and persists only the digest in the Session table with an absolute 24-hour expiry. Every successful login creates a separate session; failed logins create none. The controller returns only the public user, so raw tokens and digests stay out of JSON responses and logs.
 **Why:** Establish server-side session state without exposing credentials or session material to the client before cookie issuance is implemented.
