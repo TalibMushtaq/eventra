@@ -127,29 +127,38 @@ describe("POST /api/auth/register", () => {
   });
 
   it("rejects a duplicate canonical email with a conflict", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const consoleLog = vi.spyOn(console, "log").mockImplementation(() => {});
     const registration = {
       name: "Ada Lovelace",
       email: "ada@example.com",
       password: "correct horse battery",
     };
 
-    const first = await request(createApp()).post("/api/auth/register").send(registration);
-    expect(first.status).toBe(201);
+    try {
+      const first = await request(createApp()).post("/api/auth/register").send(registration);
+      expect(first.status).toBe(201);
 
-    const duplicate = await request(createApp())
-      .post("/api/auth/register")
-      .send({ ...registration, email: "  ADA@Example.COM " });
+      const duplicate = await request(createApp())
+        .post("/api/auth/register")
+        .send({ ...registration, email: "  ADA@Example.COM " });
 
-    expect(duplicate.status).toBe(409);
-    expect(duplicate.body).toEqual({
-      error: {
-        code: "EMAIL_IN_USE",
-        message: expect.any(String),
-      },
-    });
+      expect(duplicate.status).toBe(409);
+      expect(duplicate.body).toEqual({
+        error: {
+          code: "EMAIL_IN_USE",
+          message: expect.any(String),
+        },
+      });
 
-    const stored = await prisma.user.count({ where: { email: "ada@example.com" } });
-    expect(stored).toBe(1);
+      const stored = await prisma.user.count({ where: { email: "ada@example.com" } });
+      expect(stored).toBe(1);
+      expect(consoleError).not.toHaveBeenCalled();
+      expect(consoleLog).not.toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+      consoleLog.mockRestore();
+    }
   });
 
   it("rejects an attempted admin signup", async () => {
