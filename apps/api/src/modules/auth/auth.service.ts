@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from "node:crypto";
 import type { LoginInput, RegisterInput } from "@app/contracts";
 import type { User } from "@prisma/client";
 import { InvalidCredentialsError } from "./auth.errors.js";
@@ -5,6 +6,14 @@ import type { AuthRepository } from "./auth.repository.js";
 import type { PasswordHasher } from "./password-hasher.js";
 
 const DUMMY_PASSWORD = "invalid-password-placeholder";
+const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+
+function createSessionToken(): { token: string; tokenHash: string } {
+  const token = randomBytes(32).toString("base64url");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+
+  return { token, tokenHash };
+}
 
 export function createAuthService(
   authRepository: AuthRepository,
@@ -25,7 +34,7 @@ export function createAuthService(
       });
     },
 
-    async login(input: LoginInput): Promise<User> {
+    async login(input: LoginInput): Promise<{ user: User; token: string }> {
       const user = await authRepository.findUserByEmail(input.email);
       const passwordHash = user?.passwordHash ?? (await dummyPasswordHash);
       const passwordMatches = await passwordHasher.verify(input.password, passwordHash);
@@ -34,7 +43,15 @@ export function createAuthService(
         throw new InvalidCredentialsError();
       }
 
-      return user;
+      const { token, tokenHash } = createSessionToken();
+      await authRepository.createSession({
+        userId: user.id,
+        tokenHash,
+        expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+      });
+
+      // The controller decides how to deliver the raw token; it stays out of JSON.
+      return { user, token };
     },
   };
 }

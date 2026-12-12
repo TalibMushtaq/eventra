@@ -7,6 +7,12 @@ export interface CreateUserData {
   passwordHash: string;
 }
 
+export interface CreateSessionData {
+  userId: string;
+  tokenHash: string;
+  expiresAt: Date;
+}
+
 export function createAuthRepository(db: PrismaClient) {
   return {
     async createUser(data: CreateUserData): Promise<User> {
@@ -25,6 +31,10 @@ export function createAuthRepository(db: PrismaClient) {
 
     async findUserByEmail(email: string): Promise<User | null> {
       return db.user.findUnique({ where: { email } });
+    },
+
+    async createSession(data: CreateSessionData): Promise<void> {
+      await db.session.create({ data });
     },
   };
 }

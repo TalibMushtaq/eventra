@@ -36,7 +36,7 @@ export function createAuthController(authService: AuthService) {
       const input = loginSchema.parse(request.body);
 
       try {
-        const user = await authService.login(input);
+        const { user } = await authService.login(input);
         response.status(200).json({ user: toPublicUser(user) });
       } catch (error) {
         if (error instanceof InvalidCredentialsError) {
