@@ -1,3 +1,4 @@
+import type { PrismaClient } from "@prisma/client";
 import cors from "cors";
 import express, { type Express } from "express";
 import helmet from "helmet";
@@ -24,7 +25,16 @@ import { createEventsRouter } from "./modules/events/events.routes.js";
 import { createEventsService } from "./modules/events/events.service.js";
 import { prisma } from "./prisma.js";
 
-export function createApp(): Express {
+export interface AppOptions {
+  /**
+   * Override the process-wide client. Race tests create one app per Prisma
+   * client so competing requests cannot share a single connection.
+   */
+  prisma?: PrismaClient;
+}
+
+export function createApp(options: AppOptions = {}): Express {
+  const db = options.prisma ?? prisma;
   const app = express();
 
   app.use(createRequestLogger({ enabled: env.NODE_ENV !== "test" }));
@@ -46,13 +56,13 @@ export function createApp(): Express {
   app.use(express.json());
 
   const passwordHasher = createArgon2PasswordHasher(env);
-  const authRepository = createAuthRepository(prisma);
+  const authRepository = createAuthRepository(db);
   const authService = createAuthService(authRepository, passwordHasher);
   const authController = createAuthController(authService, {
     secureCookies: shouldUseSecureCookies(env.NODE_ENV),
   });
   const authenticationMiddleware = createAuthenticationMiddleware(authService);
-  const eventsRepository = createEventsRepository(prisma);
+  const eventsRepository = createEventsRepository(db);
   const eventsService = createEventsService(eventsRepository);
   const eventsController = createEventsController(eventsService);
   const loginRateLimiter = createLoginRateLimiter({
