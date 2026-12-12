@@ -1,3 +1,9 @@
+## [2026-12-13] - Admin event creation
+**What changed:** Added `POST /api/events` behind the existing authentication and `requireAdmin` middleware, with `events.routes.ts`, `events.controller.ts`, `events.service.ts`, and `events.repository.ts`. Added `createEventSchema`, `eventSchema`, and `createEventResponseSchema` to `@app/contracts`. The contract trims text, canonicalizes `eventCode` to trimmed uppercase, requires an offset-aware ISO `startsAt`, and bounds `ticketPriceMinor` and `capacity` to the PostgreSQL integer range. The service derives `seatsAvailable` from `capacity`, and the controller returns `201 { event }`. Added 21 integration tests covering creation, 16 invalid payloads, client-supplied `seatsAvailable`/`deletedAt`, anonymous access, and non-admin access. Extracted `apps/api/tests/session-fixture.ts` so the admin middleware and event route suites share one real user-plus-session setup.
+**Why:** Phase 04 needs an admin-only creation endpoint that cannot be tricked into setting inventory, accepting naive local times, or overflowing integer columns.
+**Impact:** A new authenticated admin route and contract exist. Duplicate event codes and event listing remain unimplemented, and bookings are still a route-only placeholder. API suite: 128 tests across 19 files pass uncached; the full monorepo typecheck and build pass.
+**Follow-ups:** Map duplicate `eventCode` inserts to `409 DUPLICATE_EVENT_CODE`, including concurrent creates, then implement `GET /api/events`.
+
 ## [2026-12-13] - Document AI usage in README
 **What changed:** Added a `My AI Usage` section to `README.md` covering the classes-to-plain-functions refactor, the bcrypt to Argon2id switch, and the choice of opaque database-backed session tokens over JWTs, including the per-request lookup trade-off.
 **Why:** The assessment asks for an explicit account of how AI was used and where human judgement changed the outcome.

@@ -97,6 +97,15 @@ the guard can verify that client's host.
 - `POST /api/auth/logout` — requires a valid session, sets `revokedAt` on only
   the current session, clears the `session` cookie using the centralized config,
   and returns `204 No Content`. Other sessions for the same user remain valid.
+- `POST /api/events` — admin-only. Accepts `{ eventCode, name, venue, category,
+  startsAt, ticketPriceMinor, capacity }`, trims text, canonicalizes `eventCode`
+  to trimmed uppercase, and requires `startsAt` to be an ISO timestamp with an
+  explicit offset. Prices are nonnegative integers and `capacity` is a positive
+  integer, both within PostgreSQL's integer range; non-integer or string values
+  are rejected. `seatsAvailable` is derived from `capacity` on the server, and
+  client-supplied inventory or archival fields return `400`. Responds `201`
+  with `{ event: { ... } }`. Anonymous requests return `401`, ordinary users
+  return `403`, and cookie-bearing requests must send a trusted `Origin`.
 
 Authentication middleware validates the `session` cookie, loads the current
 user role from the database, and attaches `{ userId, role, sessionId }` to
@@ -124,8 +133,8 @@ Each implemented `apps/api/src/modules/<module>` separates `routes` (Express
 wiring), `controllers` (validation and HTTP responses), `services` (business
 rules and transaction orchestration), and `repositories` (Prisma queries).
 Layers are plain functions built by small factories, with dependencies passed
-explicitly. Auth is implemented; events and bookings are route-only
-placeholders for their upcoming endpoints.
+explicitly. Auth and admin event creation are implemented; the remaining events
+and bookings endpoints are route-only placeholders.
 
 ## Shared contracts
 
