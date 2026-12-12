@@ -1,3 +1,9 @@
+## [2026-12-13] - Login session creation
+**What changed:** Successful login now generates a 32-byte Base64URL token with `crypto.randomBytes`, hashes it with SHA-256, and persists only the digest in the Session table with an absolute 24-hour expiry. Every successful login creates a separate session; failed logins create none. The controller returns only the public user, so raw tokens and digests stay out of JSON responses and logs.
+**Why:** Establish server-side session state without exposing credentials or session material to the client before cookie issuance is implemented.
+**Impact:** The login response remains `{ user }` with no cookie and no token fields. Session persistence stays in the repository and token generation/expiry stay in the service.
+**Follow-ups:** Add cookie issuance and authentication middleware in a later phase.
+
 ## [2026-12-13] - Login authentication foundation
 **What changed:** Added shared login validation, canonical email lookup, Argon2id password verification, generic `401 INVALID_CREDENTIALS` responses, dummy-hash verification for unknown emails, and configurable per-IP login rate limiting with `429 TOO_MANY_REQUESTS`. Login returns the public user without issuing a session or cookie.
 **Why:** Establish authentication before session issuance while preventing account enumeration through response differences and timing, and limiting brute-force attempts.

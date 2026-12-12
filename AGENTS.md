@@ -4,7 +4,10 @@
 
 - Passwords use Argon2id behind a `PasswordHasher` interface (`hash`, `verify`),
   injected into the auth service.
-- Session tokens stay `crypto.randomBytes` + SHA-256.
+- Session tokens stay `crypto.randomBytes` + SHA-256. Successful login creates
+  a Session row with a 32-byte Base64URL token's SHA-256 digest and an absolute
+  24-hour expiry. Never return or log the raw token or digest; cookie issuance is
+  a separate step.
 - Hash params come from config: cheap in `.env.test`, OWASP-or-stronger in
   production.
 - Password length: min 8, max 128 (Zod).
