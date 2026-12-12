@@ -1,3 +1,9 @@
+## [2026-12-13] - Expanded API error coverage and sanitized error logging
+**What changed:** Expanded API tests for malformed JSON through the real app, invalid registration bodies, multiple unsupported content types, untrusted origins across all mutation methods, unknown routes, and sanitized 500s. Strengthened Prisma error assertions to the full `{ error: { code, message } }` envelope. Changed the unexpected-error log to a generic marker instead of logging the raw error, which could contain secrets.
+**Why:** The previous suite covered the main paths but missed several request-shape and mutation-method combinations. A new assertion showed that unexpected errors were being logged with their raw messages.
+**Impact:** The API suite now has 55 tests across 8 files. Unexpected errors still return the sanitized 500 envelope, but logs no longer include raw error messages.
+**Follow-ups:** Keep new endpoints covered by the same envelope assertions and keep raw errors out of logs.
+
 ## [2026-12-13] - HTTP security middleware and safe logging
 **What changed:** Enabled Helmet, configured credentialed CORS from `TRUSTED_ORIGINS`, added trusted-origin validation for browser mutations, and required `application/json` for mutation bodies with a `415` response otherwise. Added a request logger that records only method, path, status, and duration, and mapped malformed JSON bodies to `400 INVALID_JSON`. Added `TRUSTED_ORIGINS` to startup config with a local default for development/test and an explicit production requirement.
 **Why:** Reduce common HTTP attack surface, prevent untrusted browser origins from mutating state, reject unexpected body formats, and avoid leaking credentials, cookies, authorization headers, session tokens, or passwords in logs.

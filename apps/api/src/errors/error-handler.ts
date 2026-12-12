@@ -54,7 +54,7 @@ export const errorHandler: ErrorRequestHandler = (error, _request, response, nex
     return;
   }
 
-  // Never expose driver, query, or secret details from unexpected failures.
-  console.error("Unhandled API error", error);
+  // Never expose or log driver, query, or secret details from unexpected failures.
+  console.error("Unhandled API error");
   sendError(response, 500, "INTERNAL_SERVER_ERROR", "Internal server error.");
 };

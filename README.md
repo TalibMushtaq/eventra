@@ -83,7 +83,8 @@ the guard can verify that client's host.
   such as `role` return `400`.
 
 Errors use `{ error: { code, message } }` for 400, 401, 403, 404, and 409
-responses. Unexpected failures return a sanitized 500.
+responses. Unexpected failures return a sanitized 500 and are logged without
+raw error details.
 
 Helmet is enabled, CORS is restricted to `TRUSTED_ORIGINS`, browser mutations
 from untrusted origins return `403`, and mutation bodies must use

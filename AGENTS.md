@@ -29,8 +29,8 @@
 - Throw `AppError` for expected failures at 400, 401, 403, 404, or 409; the
   central error handler maps it.
 - Zod validation and Prisma constraint errors are mapped centrally.
-- Unexpected failures return a sanitized 500 without driver, query, or secret
-  details.
+- Unexpected failures return a sanitized 500 and log only a generic marker,
+  without driver, query, or secret details.
 
 ## HTTP security
 

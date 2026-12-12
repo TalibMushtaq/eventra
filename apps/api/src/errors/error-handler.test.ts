@@ -64,7 +64,7 @@ describe("centralized error handling", () => {
     const response = await request(appThrowing(error)).get("/boom");
 
     expect(response.status).toBe(status);
-    expect(response.body.error.code).toBe(code);
+    expect(response.body).toEqual({ error: { code, message: expect.any(String) } });
   });
 
   it("sanitizes unexpected errors as a 500", async () => {
@@ -77,6 +77,9 @@ describe("centralized error handling", () => {
       error: { code: "INTERNAL_SERVER_ERROR", message: "Internal server error." },
     });
     expect(JSON.stringify(response.body)).not.toContain("secret");
+
+    const logged = consoleError.mock.calls.flat().map(String).join(" ");
+    expect(logged).not.toContain("secret database detail");
     expect(consoleError).toHaveBeenCalled();
   });
 

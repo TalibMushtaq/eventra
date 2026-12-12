@@ -29,35 +29,66 @@ describe("app error handling", () => {
     expect(response.headers["access-control-allow-credentials"]).toBe("true");
   });
 
-  it("rejects mutations from untrusted origins", async () => {
-    const response = await request(createApp())
-      .post("/api/auth/register")
-      .set("Origin", "https://evil.example")
-      .send({
-        name: "Ada Lovelace",
-        email: "ada@example.com",
-        password: "correct horse battery",
+  it.each(["post", "put", "patch", "delete"] as const)(
+    "rejects %s mutations from untrusted origins",
+    async (method) => {
+      const response = await request(createApp())[method]("/api/auth/register")
+        .set("Origin", "https://evil.example")
+        .send({
+          name: "Ada Lovelace",
+          email: "ada@example.com",
+          password: "correct horse battery",
+        });
+
+      expect(response.status).toBe(403);
+      expect(response.body).toEqual({
+        error: { code: "UNTRUSTED_ORIGIN", message: "Request origin is not allowed." },
       });
+    },
+  );
 
-    expect(response.status).toBe(403);
-    expect(response.body).toEqual({
-      error: { code: "UNTRUSTED_ORIGIN", message: "Request origin is not allowed." },
-    });
-  });
+  it.each(["application/x-www-form-urlencoded", "text/plain", "application/xml"])(
+    "rejects %s mutation bodies",
+    async (contentType) => {
+      const response = await request(createApp())
+        .post("/api/auth/register")
+        .set("Origin", trustedOrigin)
+        .set("Content-Type", contentType)
+        .send("payload");
 
-  it("rejects non-JSON mutation bodies", async () => {
+      expect(response.status).toBe(415);
+      expect(response.body).toEqual({
+        error: {
+          code: "UNSUPPORTED_MEDIA_TYPE",
+          message: "Mutations must use application/json.",
+        },
+      });
+    },
+  );
+
+  it("returns the standard envelope for malformed JSON", async () => {
     const response = await request(createApp())
       .post("/api/auth/register")
       .set("Origin", trustedOrigin)
-      .type("form")
-      .send("name=Ada");
+      .set("Content-Type", "application/json")
+      .send("{");
 
-    expect(response.status).toBe(415);
+    expect(response.status).toBe(400);
     expect(response.body).toEqual({
-      error: {
-        code: "UNSUPPORTED_MEDIA_TYPE",
-        message: "Mutations must use application/json.",
-      },
+      error: { code: "INVALID_JSON", message: "Malformed JSON body." },
+    });
+  });
+
+  it("accepts JSON content types with parameters", async () => {
+    const response = await request(createApp())
+      .post("/does-not-exist")
+      .set("Origin", trustedOrigin)
+      .set("Content-Type", "application/json; charset=utf-8")
+      .send("{}");
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({
+      error: { code: "NOT_FOUND", message: "Route not found." },
     });
   });
 });

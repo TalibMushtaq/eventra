@@ -1,5 +1,5 @@
 import request from "supertest";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../../app.js";
 import { disconnectPrisma, prisma } from "../../prisma.js";
 import { resetDatabase } from "../../test/database.js";
@@ -74,6 +74,56 @@ describe("POST /api/auth/register", () => {
 
     expect(maximum.status).toBe(201);
     expect(await prisma.user.count()).toBe(1);
+  });
+
+  it.each([
+    { label: "missing fields", body: {} },
+    {
+      label: "blank name",
+      body: { name: "   ", email: "ada@example.com", password: "correct horse battery" },
+    },
+    {
+      label: "invalid email",
+      body: { name: "Ada", email: "not-an-email", password: "correct horse battery" },
+    },
+    { label: "array body", body: [] },
+  ])("rejects $label with the standard validation envelope", async ({ body }) => {
+    const response = await request(createApp()).post("/api/auth/register").send(body);
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: { code: "VALIDATION_ERROR", message: "Invalid request payload." },
+    });
+  });
+
+  it("sanitizes unexpected registration failures", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const createSpy = vi
+      .spyOn(prisma.user, "create")
+      .mockRejectedValueOnce(new Error("secret database detail"));
+
+    try {
+      const response = await request(createApp())
+        .post("/api/auth/register")
+        .send({
+          name: "Ada Lovelace",
+          email: "ada@example.com",
+          password: "correct horse battery",
+        });
+
+      expect(response.status).toBe(500);
+      expect(response.body).toEqual({
+        error: { code: "INTERNAL_SERVER_ERROR", message: "Internal server error." },
+      });
+      expect(JSON.stringify(response.body)).not.toContain("secret");
+
+      const logged = consoleError.mock.calls.flat().map(String).join(" ");
+      expect(logged).not.toContain("secret database detail");
+      expect(consoleError).toHaveBeenCalled();
+    } finally {
+      createSpy.mockRestore();
+      consoleError.mockRestore();
+    }
   });
 
   it("rejects a duplicate canonical email with a conflict", async () => {
