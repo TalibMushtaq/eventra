@@ -3,13 +3,13 @@ import type { Role } from "@prisma/client";
 import express, { type Express } from "express";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { errorHandler } from "../../errors/error-handler.js";
-import { disconnectPrisma, prisma } from "../../prisma.js";
-import { resetDatabase } from "../../test/database.js";
-import { createAuthenticationMiddleware } from "./auth.middleware.js";
-import { createAuthRepository } from "./auth.repository.js";
-import { createAuthService } from "./auth.service.js";
-import { createSessionToken, hashSessionToken } from "./session-token.js";
+import { errorHandler } from "../../../errors/error-handler.js";
+import { disconnectPrisma, prisma } from "../../../prisma.js";
+import { resetDatabase } from "../../../../tests/database.js";
+import { createAuthenticationMiddleware } from "../auth.middleware.js";
+import { createAuthRepository } from "../auth.repository.js";
+import { createAuthService } from "../auth.service.js";
+import { createSessionToken, hashSessionToken } from "../session-token.js";
 
 beforeEach(async () => {
   await resetDatabase();

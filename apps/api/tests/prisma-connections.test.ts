@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { connectPrisma, createPrismaClient, disconnectPrisma } from "../prisma.js";
+import { connectPrisma, createPrismaClient, disconnectPrisma } from "../src/prisma.js";
 
 describe("Prisma client connections", () => {
   it("connects and disconnects an explicitly managed client", async () => {

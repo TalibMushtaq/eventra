@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createArgon2PasswordHasher } from "./argon2-password-hasher.js";
+import { createArgon2PasswordHasher } from "../argon2-password-hasher.js";
 
 const hasher = createArgon2PasswordHasher({
   ARGON2_MEMORY_KIB: 4096,

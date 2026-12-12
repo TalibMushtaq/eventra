@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { afterEach, describe, expect, it } from "vitest";
-import { createPrismaClient } from "../prisma.js";
+import { createPrismaClient } from "../src/prisma.js";
 import { assertSafeToCleanDatabase, resetDatabase } from "./database.js";
 
 const openedClients: PrismaClient[] = [];

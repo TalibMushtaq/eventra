@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
     "test": "dotenv run -f .env.test -- vitest run",
     "test:watch": "dotenv run -f .env.test -- vitest",
     "test:coverage": "dotenv run -f .env.test -- vitest run --coverage",

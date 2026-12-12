@@ -1,8 +1,8 @@
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "../../app.js";
-import { disconnectPrisma, prisma } from "../../prisma.js";
-import { resetDatabase } from "../../test/database.js";
+import { createApp } from "../../../app.js";
+import { disconnectPrisma, prisma } from "../../../prisma.js";
+import { resetDatabase } from "../../../../tests/database.js";
 
 beforeEach(async () => {
   await resetDatabase();

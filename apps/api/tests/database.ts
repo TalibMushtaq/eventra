@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import { databaseUrlForClient, prisma } from "../prisma.js";
+import { databaseUrlForClient, prisma } from "../src/prisma.js";
 
 const TEST_DATABASE_NAME = "tickets_test";
 const APPROVED_TEST_DATABASE_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);

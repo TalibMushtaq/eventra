@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { createAuthRepository } from "../modules/auth/auth.repository.js";
-import { disconnectPrisma, prisma } from "../prisma.js";
-import { resetDatabase } from "../test/database.js";
+import { createAuthRepository } from "../../src/modules/auth/auth.repository.js";
+import { disconnectPrisma, prisma } from "../../src/prisma.js";
+import { resetDatabase } from "../database.js";
 
 const repository = createAuthRepository(prisma);
 const NOW = new Date("2026-12-13T12:00:00.000Z");

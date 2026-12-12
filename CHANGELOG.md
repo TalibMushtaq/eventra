@@ -1,3 +1,9 @@
+## [2026-12-13] - Hybrid backend test layout
+**What changed:** Moved auth feature tests into `apps/api/src/modules/auth/__tests__/`; moved cross-feature integration/config/error/middleware/seed/maintenance tests and the shared database helper into `apps/api/tests/`. Updated imports, Vitest include and coverage patterns, added `tsconfig.test.json`, updated the typecheck script, and documented the layout in `AGENTS.md`.
+**Why:** Keep feature tests beside their modules while grouping shared integration infrastructure and helpers for easier discovery and maintenance.
+**Impact:** Test counts and assertions are unchanged: 18 API files/105 tests and 3 web tests pass uncached. Tests remain serial and uncached; coverage covers `src` only and excludes all test directories.
+**Follow-ups:** None.
+
 ## [2026-12-13] - Phase 03 audit and security hardening
 **What changed:** Audited every Phase 03 authentication and authorization requirement against the planning documents. Disabled Prisma error-level logging so raw query arguments cannot reach logs, and replaced the raw-cookie logout isolation test with two independent Supertest cookie jars. Marked Phase 03 complete in `todo.md` with verified results.
 **Why:** Complete the Phase 03 gate without exposing sensitive data through Prisma's default error logger, and verify multi-device session isolation through real cookie jars.

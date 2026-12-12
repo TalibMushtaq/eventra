@@ -86,6 +86,19 @@
   bodies, passwords, cookies, authorization headers, or session tokens.
 - Production must set `TRUSTED_ORIGINS` explicitly.
 
+## Test layout
+
+- Feature-specific tests live in
+  `apps/api/src/modules/<module>/__tests__/`.
+- Cross-feature integration tests, shared fixtures, helpers, and test setup
+  live under `apps/api/tests/`.
+- `apps/api/tests/database.ts` is the shared test-database cleanup guard/helper.
+- Tests run serially (`fileParallelism: false`) and without caching
+  (`cache: false`).
+- `tsconfig.test.json` type-checks `src` and `tests`; `tsconfig.build.json`
+  excludes tests from production builds. Coverage includes `src` only and
+  excludes `src/**/__tests__/**` and `tests/**`.
+
 ## Shared contracts
 
 - Browser-safe Zod schemas and inferred DTO types live in

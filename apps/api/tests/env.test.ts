@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadEnv } from "./env.js";
+import { loadEnv } from "../src/env.js";
 
 const validEnv = {
   NODE_ENV: "test",

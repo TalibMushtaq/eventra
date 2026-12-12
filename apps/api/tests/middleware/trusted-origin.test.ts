@@ -1,8 +1,8 @@
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { createApp } from "../app.js";
-import { disconnectPrisma } from "../prisma.js";
-import { resetDatabase } from "../test/database.js";
+import { createApp } from "../../src/app.js";
+import { disconnectPrisma } from "../../src/prisma.js";
+import { resetDatabase } from "../database.js";
 
 const trustedOrigin = "http://localhost:5173";
 const credentials = {

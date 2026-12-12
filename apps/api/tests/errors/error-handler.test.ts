@@ -3,8 +3,8 @@ import express from "express";
 import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { AppError } from "./app-error.js";
-import { errorHandler, notFoundHandler } from "./error-handler.js";
+import { AppError } from "../../src/errors/app-error.js";
+import { errorHandler, notFoundHandler } from "../../src/errors/error-handler.js";
 
 function appThrowing(error: unknown) {
   const app = express();

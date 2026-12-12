@@ -1,13 +1,13 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { createArgon2PasswordHasher } from "../modules/auth/argon2-password-hasher.js";
-import { disconnectPrisma, prisma } from "../prisma.js";
-import { resetDatabase } from "../test/database.js";
+import { createArgon2PasswordHasher } from "../../src/modules/auth/argon2-password-hasher.js";
+import { disconnectPrisma, prisma } from "../../src/prisma.js";
+import { resetDatabase } from "../database.js";
 import {
   AdminSeedCollisionError,
   formatAdminSeedResult,
   parseAdminSeedEnv,
   seedAdmin,
-} from "./admin-seed.js";
+} from "../../src/seed/admin-seed.js";
 
 const passwordHasher = createArgon2PasswordHasher({
   ARGON2_MEMORY_KIB: 4096,

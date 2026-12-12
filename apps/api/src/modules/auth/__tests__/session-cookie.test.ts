@@ -4,7 +4,7 @@ import {
   createSessionCookieOptions,
   getSessionToken,
   shouldUseSecureCookies,
-} from "./session-cookie.js";
+} from "../session-cookie.js";
 
 const expiresAt = new Date("2026-01-02T00:00:00.000Z");
 

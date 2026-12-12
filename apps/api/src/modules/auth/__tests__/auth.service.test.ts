@@ -1,10 +1,10 @@
 import type { User } from "@prisma/client";
 import { describe, expect, it, vi } from "vitest";
-import { InvalidCredentialsError } from "./auth.errors.js";
-import type { AuthRepository, CreateSessionData } from "./auth.repository.js";
-import { createAuthService } from "./auth.service.js";
-import type { PasswordHasher } from "./password-hasher.js";
-import { hashSessionToken } from "./session-token.js";
+import { InvalidCredentialsError } from "../auth.errors.js";
+import type { AuthRepository, CreateSessionData } from "../auth.repository.js";
+import { createAuthService } from "../auth.service.js";
+import type { PasswordHasher } from "../password-hasher.js";
+import { hashSessionToken } from "../session-token.js";
 
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const CLOCK_TOLERANCE_MS = 5_000;

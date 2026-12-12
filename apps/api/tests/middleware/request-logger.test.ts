@@ -1,7 +1,7 @@
 import express from "express";
 import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createRequestLogger } from "./request-logger.js";
+import { createRequestLogger } from "../../src/middleware/request-logger.js";
 
 afterEach(() => {
   vi.restoreAllMocks();
