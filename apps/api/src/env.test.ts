@@ -13,6 +13,9 @@ describe("loadEnv", () => {
       NODE_ENV: "test",
       PORT: 4000,
       DATABASE_URL: validEnv.DATABASE_URL,
+      ARGON2_MEMORY_KIB: 19456,
+      ARGON2_TIME_COST: 2,
+      ARGON2_PARALLELISM: 1,
     });
   });
 
@@ -20,7 +23,23 @@ describe("loadEnv", () => {
     expect(loadEnv({ DATABASE_URL: validEnv.DATABASE_URL })).toMatchObject({
       NODE_ENV: "development",
       PORT: 3000,
+      ARGON2_MEMORY_KIB: 19456,
+      ARGON2_TIME_COST: 2,
+      ARGON2_PARALLELISM: 1,
     });
+  });
+
+  it("rejects production Argon2 parameters below the OWASP baseline", () => {
+    expect(() =>
+      loadEnv({ ...validEnv, NODE_ENV: "production", ARGON2_MEMORY_KIB: "4096" }),
+    ).toThrow(/ARGON2_MEMORY_KIB/);
+    expect(() =>
+      loadEnv({ ...validEnv, NODE_ENV: "production", ARGON2_TIME_COST: "1" }),
+    ).toThrow(/ARGON2_TIME_COST/);
+  });
+
+  it("rejects an invalid Argon2 parallelism", () => {
+    expect(() => loadEnv({ ...validEnv, ARGON2_PARALLELISM: "0" })).toThrow(/ARGON2_PARALLELISM/);
   });
 
   it("rejects a missing DATABASE_URL", () => {

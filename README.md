@@ -43,8 +43,10 @@ cp apps/api/.env.example apps/api/.env
 cp apps/api/.env.test.example apps/api/.env.test
 ```
 
-The API validates `NODE_ENV`, `PORT`, and `DATABASE_URL` at startup and refuses
-to boot if they are invalid.
+The API validates `NODE_ENV`, `PORT`, `DATABASE_URL`, and the Argon2id cost
+parameters at startup and refuses to boot if they are invalid. `.env.test` uses
+deliberately cheap Argon2id values; production must stay at or above the OWASP
+baseline.
 
 ## Database
 
@@ -75,8 +77,9 @@ the guard can verify that client's host.
 ## API
 
 - `POST /api/auth/register` — creates a `USER` account from `{ name, email, password }`,
-  stores only a bcrypt hash, and returns `{ user: { ... } }`. Duplicate canonical
-  emails return `409`, and unknown fields such as `role` return `400`.
+  hashes the password with Argon2id, and returns `{ user: { ... } }`. Passwords must
+  be 8–128 characters. Duplicate canonical emails return `409`, and unknown fields
+  such as `role` return `400`.
 
 ## Commands
 

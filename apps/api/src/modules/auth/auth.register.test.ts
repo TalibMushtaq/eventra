@@ -39,6 +39,41 @@ describe("POST /api/auth/register", () => {
     expect(stored?.role).toBe("USER");
     expect(stored?.passwordHash).toBeTruthy();
     expect(stored?.passwordHash).not.toBe("correct horse battery");
+    expect(stored?.passwordHash.startsWith("$argon2id$")).toBe(true);
+  });
+
+  it("enforces the password length bounds", async () => {
+    const short = await request(createApp())
+      .post("/api/auth/register")
+      .send({
+        name: "Short Password",
+        email: "short@example.com",
+        password: "1234567",
+      });
+
+    expect(short.status).toBe(400);
+    expect(short.body.error.code).toBe("VALIDATION_ERROR");
+
+    const long = await request(createApp())
+      .post("/api/auth/register")
+      .send({
+        name: "Long Password",
+        email: "long@example.com",
+        password: "a".repeat(129),
+      });
+
+    expect(long.status).toBe(400);
+
+    const maximum = await request(createApp())
+      .post("/api/auth/register")
+      .send({
+        name: "Maximum Password",
+        email: "maximum@example.com",
+        password: "a".repeat(128),
+      });
+
+    expect(maximum.status).toBe(201);
+    expect(await prisma.user.count()).toBe(1);
   });
 
   it("rejects a duplicate canonical email with a conflict", async () => {
