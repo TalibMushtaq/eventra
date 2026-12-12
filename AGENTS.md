@@ -70,7 +70,8 @@
   `413 PAYLOAD_TOO_LARGE`.
 - Zod validation and Prisma constraint errors are mapped centrally.
 - Unexpected failures return a sanitized 500 and log only a generic marker,
-  without driver, query, or secret details.
+  without driver, query, or secret details. Prisma error-level logging is
+  disabled so query arguments cannot leak into logs.
 
 ## HTTP security
 

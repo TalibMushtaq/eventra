@@ -107,7 +107,8 @@ without a new login.
 
 Errors use `{ error: { code, message } }` for 400, 401, 403, 404, 409, and 413
 responses. Unexpected failures return a sanitized 500 and are logged without
-raw error details.
+raw error details. Prisma error-level logging is disabled so query arguments
+cannot leak into logs.
 
 Helmet is enabled, and credentialed CORS is restricted to `TRUSTED_ORIGINS`.
 State-changing requests carrying the `session` cookie must send an explicit

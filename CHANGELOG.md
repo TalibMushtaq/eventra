@@ -1,3 +1,9 @@
+## [2026-12-13] - Phase 03 audit and security hardening
+**What changed:** Audited every Phase 03 authentication and authorization requirement against the planning documents. Disabled Prisma error-level logging so raw query arguments cannot reach logs, and replaced the raw-cookie logout isolation test with two independent Supertest cookie jars. Marked Phase 03 complete in `todo.md` with verified results.
+**Why:** Complete the Phase 03 gate without exposing sensitive data through Prisma's default error logger, and verify multi-device session isolation through real cookie jars.
+**Impact:** All Phase 03 criteria pass: login, Argon2id, opaque sessions, cookie security, `/me`, logout, copied-token revocation, multi-device isolation, role demotion, Origin enforcement, admin seed, and cleanup. Full suite: 105 API tests across 18 files and 3 web tests, uncached; typecheck and build pass.
+**Follow-ups:** Rate limiting is in-memory and per process; configure trusted proxy/client-IP handling before a multi-instance deployment.
+
 ## [2026-12-13] - Expired session cleanup command
 **What changed:** Added `pnpm --filter @app/api db:cleanup:sessions`, backed by the auth repository's `deleteExpiredSessions(now)` using Prisma `deleteMany` with `expiresAt <= now`. The standalone command logs only the deletion count and preserves active sessions.
 **Why:** Expired sessions should be removable without Redis, background workers, or scheduling dependencies.
