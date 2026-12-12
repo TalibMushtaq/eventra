@@ -23,12 +23,12 @@ async function start(): Promise<void> {
     // Stop accepting new requests first, then release the database pool.
     server.close((error) => {
       if (error) {
-        console.error("Failed to close the HTTP server cleanly.", error);
+        console.error("Failed to close the HTTP server cleanly.");
         process.exitCode = 1;
       }
 
-      void disconnectPrisma().catch((disconnectError: unknown) => {
-        console.error("Failed to disconnect Prisma cleanly.", disconnectError);
+      void disconnectPrisma().catch(() => {
+        console.error("Failed to disconnect Prisma cleanly.");
         process.exitCode = 1;
       });
     });
@@ -38,8 +38,8 @@ async function start(): Promise<void> {
   process.once("SIGTERM", shutdown);
 }
 
-start().catch(async (error: unknown) => {
-  console.error("Failed to start the API.", error);
+start().catch(async () => {
+  console.error("Failed to start the API.");
   await disconnectPrisma().catch(() => undefined);
   process.exitCode = 1;
 });

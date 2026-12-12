@@ -1,6 +1,8 @@
 import { registerSchema } from "@app/contracts";
 import type { User } from "@prisma/client";
 import type { Request, Response } from "express";
+import { AppError } from "../../errors/app-error.js";
+import { EmailAlreadyRegisteredError } from "./auth.errors.js";
 import type { AuthService } from "./auth.service.js";
 
 function toPublicUser(user: User) {
@@ -18,8 +20,16 @@ export class AuthController {
 
   register = async (request: Request, response: Response): Promise<void> => {
     const input = registerSchema.parse(request.body);
-    const user = await this.authService.register(input);
 
-    response.status(201).json({ user: toPublicUser(user) });
+    try {
+      const user = await this.authService.register(input);
+      response.status(201).json({ user: toPublicUser(user) });
+    } catch (error) {
+      if (error instanceof EmailAlreadyRegisteredError) {
+        throw AppError.conflict("EMAIL_IN_USE", error.message);
+      }
+
+      throw error;
+    }
   };
 }

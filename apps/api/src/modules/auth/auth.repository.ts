@@ -1,5 +1,5 @@
 import { Prisma, type PrismaClient, type User } from "@prisma/client";
-import { AppError } from "../../errors/app-error.js";
+import { EmailAlreadyRegisteredError } from "./auth.errors.js";
 
 export interface CreateUserData {
   name: string;
@@ -14,10 +14,10 @@ export class AuthRepository {
     try {
       return await this.db.user.create({ data });
     } catch (error) {
-      // Preserve the auth-specific conflict code; other constraints fall
-      // through to the central Prisma error mapping.
+      // Keep HTTP concerns out of persistence: translate the unique violation
+      // into a domain error for the controller to map.
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-        throw AppError.conflict("EMAIL_IN_USE", "An account with that email already exists.");
+        throw new EmailAlreadyRegisteredError();
       }
 
       throw error;

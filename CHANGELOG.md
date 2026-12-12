@@ -1,3 +1,9 @@
+## [2026-12-13] - Phase 02 review fixes
+**What changed:** Moved duplicate-email HTTP mapping out of `AuthRepository` into `AuthController` through an `EmailAlreadyRegisteredError` domain error, and removed raw error objects from server startup/shutdown logs.
+**Why:** Repositories should not know HTTP status codes, and startup/shutdown failures can contain connection details that should not be logged.
+**Impact:** Registration behavior is unchanged; the central error handler still returns `409 EMAIL_IN_USE`. The API suite remains at 55 passing tests across 8 files, and typecheck/build pass.
+**Follow-ups:** Map body-parser `413` payload-too-large errors to a client error instead of the sanitized 500, and consider tightening HTTP/2 body detection in the JSON guard.
+
 ## [2026-12-13] - Expanded API error coverage and sanitized error logging
 **What changed:** Expanded API tests for malformed JSON through the real app, invalid registration bodies, multiple unsupported content types, untrusted origins across all mutation methods, unknown routes, and sanitized 500s. Strengthened Prisma error assertions to the full `{ error: { code, message } }` envelope. Changed the unexpected-error log to a generic marker instead of logging the raw error, which could contain secrets.
 **Why:** The previous suite covered the main paths but missed several request-shape and mutation-method combinations. A new assertion showed that unexpected errors were being logged with their raw messages.
