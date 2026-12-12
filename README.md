@@ -137,6 +137,22 @@ Turbo builds dependency packages before `dev`, `test`, and `typecheck`, so the
 root commands work from a clean checkout. If you run a package script directly,
 build the contracts package first.
 
+## Admin seed
+
+Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `apps/api/.env` or pass them inline:
+
+```bash
+ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD='change-me-to-a-long-password' \
+  pnpm --filter @app/api db:seed
+```
+
+The seed reuses the shared email/password validation and Argon2id hashing. It
+creates an `ADMIN` only when the canonical email is unused. Re-running is
+idempotent: an existing admin is left unchanged, while an existing ordinary
+`USER` with that email causes the seed to fail rather than promote the account.
+Passwords and hashes are never logged. See `apps/api/.env.example` for the
+variables.
+
 ## Commands
 
 Run from the repo root:

@@ -28,6 +28,9 @@
 - Hash params come from config: cheap in `.env.test`, OWASP-or-stronger in
   production.
 - Password length: min 8, max 128 (Zod).
+- Admin seeding reads `ADMIN_EMAIL` and `ADMIN_PASSWORD`, reuses shared
+  validation and Argon2id, leaves existing admins unchanged, refuses to promote
+  an existing `USER`, and never logs passwords or hashes.
 - Login failures return a generic `401 INVALID_CREDENTIALS`; unknown emails
   still verify a configured dummy hash to avoid timing leaks.
 - Login attempts are rate limited per client IP. Session issuance is separate

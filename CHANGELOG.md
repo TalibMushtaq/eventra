@@ -1,3 +1,9 @@
+## [2026-12-13] - Idempotent admin seed
+**What changed:** Added `pnpm --filter @app/api db:seed`, backed by `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The seed reuses shared email/password schemas and Argon2id hashing, creates an `ADMIN` only when the canonical email is unused, leaves existing admins unchanged, and fails on ordinary `USER` collisions instead of promoting them. Added tests for creation, repeated runs, invalid environment values, collisions, and safe status messages; documented the command and variables.
+**Why:** Local and deployed environments need a repeatable way to provision an administrator without exposing or weakening credentials.
+**Impact:** Seeding is safe to rerun, never changes an existing admin, never logs passwords or hashes, and never silently promotes a normal user.
+**Follow-ups:** None.
+
 ## [2026-12-13] - Cookie-mutation origin policy
 **What changed:** State-changing requests carrying the `session` cookie now require an explicit trusted `Origin`. Missing, `null`, and foreign origins return `403 UNTRUSTED_ORIGIN`. Unauthenticated mutations may still omit `Origin`, GET requests are unaffected, and credentialed CORS remains restricted to `TRUSTED_ORIGINS`. Added coverage for trusted, missing, null, and foreign origins, unauthenticated mutations, and GET behavior.
 **Why:** Resolve the missing-Origin gap for cookie-authenticated mutations while preserving existing non-browser and read-only behavior.
