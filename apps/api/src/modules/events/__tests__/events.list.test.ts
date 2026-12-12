@@ -60,19 +60,21 @@ describe("GET /api/events", () => {
     const response = await getEvents(token);
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual([
-      {
-        id: event.id,
-        eventCode: event.eventCode,
-        name: "Spring Gala",
-        venue: "Grand Hall",
-        category: "Concert",
-        startsAt: event.startsAt.toISOString(),
-        ticketPriceMinor: 49950,
-        capacity: 10,
-        seatsAvailable: 10,
-      },
-    ]);
+    expect(response.body).toEqual({
+      events: [
+        {
+          id: event.id,
+          eventCode: event.eventCode,
+          name: "Spring Gala",
+          venue: "Grand Hall",
+          category: "Concert",
+          startsAt: event.startsAt.toISOString(),
+          ticketPriceMinor: 49950,
+          capacity: 10,
+          seatsAvailable: 10,
+        },
+      ],
+    });
   });
 
   it("rejects anonymous access", async () => {
@@ -91,7 +93,7 @@ describe("GET /api/events", () => {
     const response = await getEvents(token);
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual([]);
+    expect(response.body).toEqual({ events: [] });
   });
 
   it("excludes past and archived events", async () => {
@@ -106,7 +108,7 @@ describe("GET /api/events", () => {
     const response = await getEvents(token);
 
     expect(response.status).toBe(200);
-    expect(response.body.map((event: { eventCode: string }) => event.eventCode)).toEqual([
+    expect(response.body.events.map((event: { eventCode: string }) => event.eventCode)).toEqual([
       active.eventCode,
     ]);
   });
@@ -119,7 +121,7 @@ describe("GET /api/events", () => {
     const response = await getEvents(token);
 
     expect(response.status).toBe(200);
-    expect(response.body.map((event: { eventCode: string }) => event.eventCode)).toEqual([
+    expect(response.body.events.map((event: { eventCode: string }) => event.eventCode)).toEqual([
       "STILL-UPCOMING",
     ]);
   });
@@ -161,6 +163,6 @@ describe("GET /api/events", () => {
     const response = await getEvents(token);
 
     expect(response.status).toBe(200);
-    expect(response.body.map((event: { id: string }) => event.id)).toEqual(expected);
+    expect(response.body.events.map((event: { id: string }) => event.id)).toEqual(expected);
   });
 });
