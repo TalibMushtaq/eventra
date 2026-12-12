@@ -27,6 +27,11 @@ export const errorHandler: ErrorRequestHandler = (error, _request, response, nex
     return;
   }
 
+  if (error instanceof SyntaxError && "status" in error && error.status === 400) {
+    sendError(response, 400, "INVALID_JSON", "Malformed JSON body.");
+    return;
+  }
+
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === "P2002") {
       sendError(response, 409, "CONFLICT", "A record with those values already exists.");

@@ -21,6 +21,16 @@ const envSchema = z
     ARGON2_MEMORY_KIB: z.coerce.number().int().min(1024).default(OWASP_ARGON2_MEMORY_KIB),
     ARGON2_TIME_COST: z.coerce.number().int().min(1).default(OWASP_ARGON2_TIME_COST),
     ARGON2_PARALLELISM: z.coerce.number().int().min(1).default(1),
+    TRUSTED_ORIGINS: z
+      .string()
+      .default("http://localhost:5173")
+      .transform((value) =>
+        value
+          .split(",")
+          .map((origin) => origin.trim().replace(/\/$/, ""))
+          .filter(Boolean),
+      )
+      .pipe(z.array(z.url()).min(1)),
   })
   .superRefine((value, ctx) => {
     // Production must not silently downgrade below the OWASP Argon2id baseline.
@@ -59,6 +69,14 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
       .join("\n");
     throw new Error(`Invalid API environment configuration:\n${details}`);
   }
+
+  // Local defaults are fine for development, but production must be explicit.
+  if (parsed.data.NODE_ENV === "production" && !source.TRUSTED_ORIGINS) {
+    throw new Error(
+      "Invalid API environment configuration:\n  - TRUSTED_ORIGINS: must be set in production",
+    );
+  }
+
   return parsed.data;
 }
 

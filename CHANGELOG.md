@@ -1,3 +1,9 @@
+## [2026-12-13] - HTTP security middleware and safe logging
+**What changed:** Enabled Helmet, configured credentialed CORS from `TRUSTED_ORIGINS`, added trusted-origin validation for browser mutations, and required `application/json` for mutation bodies with a `415` response otherwise. Added a request logger that records only method, path, status, and duration, and mapped malformed JSON bodies to `400 INVALID_JSON`. Added `TRUSTED_ORIGINS` to startup config with a local default for development/test and an explicit production requirement.
+**Why:** Reduce common HTTP attack surface, prevent untrusted browser origins from mutating state, reject unexpected body formats, and avoid leaking credentials, cookies, authorization headers, session tokens, or passwords in logs.
+**Impact:** Untrusted mutation origins now return `403`, non-JSON mutation bodies return `415`, and unexpected malformed JSON returns `400`. Request logging omits bodies, headers, cookies, and query strings. The API suite passes 43 tests across 8 files.
+**Follow-ups:** Apply the trusted-origin and JSON rules to future mutating endpoints as they are added.
+
 ## [2026-12-13] - Centralized Express error handling
 **What changed:** Added `AppError` with factories for 400, 401, 403, 404, and 409; added a single error handler that maps `AppError`, Zod validation errors, and Prisma constraint/not-found errors into `{ error: { code, message } }`. Added a JSON 404 handler for unmatched routes and refactored registration to let service/repository errors bubble to the middleware instead of catching them in the controller.
 **Why:** Keep HTTP error formatting and status mapping in one place, avoid leaking unexpected failure details, and keep controllers focused on request/response handling.

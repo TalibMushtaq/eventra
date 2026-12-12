@@ -92,4 +92,23 @@ describe("centralized error handling", () => {
       error: { code: "NOT_FOUND", message: "Route not found." },
     });
   });
+
+  it("maps malformed JSON bodies to 400", async () => {
+    const app = express();
+    app.use(express.json());
+    app.post("/json", (_request, response) => {
+      response.json({ ok: true });
+    });
+    app.use(errorHandler);
+
+    const response = await request(app)
+      .post("/json")
+      .set("Content-Type", "application/json")
+      .send("{");
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: { code: "INVALID_JSON", message: "Malformed JSON body." },
+    });
+  });
 });

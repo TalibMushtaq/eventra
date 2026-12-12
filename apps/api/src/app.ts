@@ -1,6 +1,11 @@
+import cors from "cors";
 import express, { type Express } from "express";
+import helmet from "helmet";
 import { env } from "./env.js";
 import { errorHandler, notFoundHandler } from "./errors/error-handler.js";
+import { createRequestLogger } from "./middleware/request-logger.js";
+import { requireJsonBody } from "./middleware/require-json.js";
+import { createTrustedOriginMiddleware } from "./middleware/trusted-origin.js";
 import { createArgon2PasswordHasher } from "./modules/auth/argon2-password-hasher.js";
 import { AuthController } from "./modules/auth/auth.controller.js";
 import { AuthRepository } from "./modules/auth/auth.repository.js";
@@ -18,6 +23,18 @@ import { prisma } from "./prisma.js";
 
 export function createApp(): Express {
   const app = express();
+
+  app.use(createRequestLogger({ enabled: env.NODE_ENV !== "test" }));
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: env.TRUSTED_ORIGINS,
+      credentials: true,
+      methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    }),
+  );
+  app.use(createTrustedOriginMiddleware(env.TRUSTED_ORIGINS));
+  app.use(requireJsonBody);
   app.use(express.json());
 
   const passwordHasher = createArgon2PasswordHasher(env);

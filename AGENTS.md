@@ -32,6 +32,16 @@
 - Unexpected failures return a sanitized 500 without driver, query, or secret
   details.
 
+## HTTP security
+
+- Helmet is enabled for baseline security headers.
+- Only `TRUSTED_ORIGINS` are accepted for browser mutations; untrusted origins
+  are rejected with `403`.
+- Mutation bodies must use `application/json`; other media types return `415`.
+- Request logs contain only method, path, status, and duration. Never log
+  bodies, passwords, cookies, authorization headers, or session tokens.
+- Production must set `TRUSTED_ORIGINS` explicitly.
+
 ## Shared contracts
 
 - Browser-safe Zod schemas and inferred DTO types live in

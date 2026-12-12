@@ -27,4 +27,8 @@ export class AppError extends Error {
   static conflict(code: string, message: string): AppError {
     return new AppError(409, code, message);
   }
+
+  static unsupportedMediaType(code: string, message: string): AppError {
+    return new AppError(415, code, message);
+  }
 }

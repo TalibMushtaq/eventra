@@ -16,6 +16,7 @@ describe("loadEnv", () => {
       ARGON2_MEMORY_KIB: 19456,
       ARGON2_TIME_COST: 2,
       ARGON2_PARALLELISM: 1,
+      TRUSTED_ORIGINS: ["http://localhost:5173"],
     });
   });
 
@@ -26,15 +27,45 @@ describe("loadEnv", () => {
       ARGON2_MEMORY_KIB: 19456,
       ARGON2_TIME_COST: 2,
       ARGON2_PARALLELISM: 1,
+      TRUSTED_ORIGINS: ["http://localhost:5173"],
     });
+  });
+
+  it("parses comma-separated trusted origins", () => {
+    expect(
+      loadEnv({
+        ...validEnv,
+        TRUSTED_ORIGINS: "http://localhost:5173, https://tickets.example.com",
+      }).TRUSTED_ORIGINS,
+    ).toEqual(["http://localhost:5173", "https://tickets.example.com"]);
+  });
+
+  it("rejects an invalid trusted origin", () => {
+    expect(() => loadEnv({ ...validEnv, TRUSTED_ORIGINS: "not-a-url" })).toThrow(
+      /TRUSTED_ORIGINS/,
+    );
+  });
+
+  it("requires trusted origins in production", () => {
+    expect(() => loadEnv({ ...validEnv, NODE_ENV: "production" })).toThrow(/TRUSTED_ORIGINS/);
   });
 
   it("rejects production Argon2 parameters below the OWASP baseline", () => {
     expect(() =>
-      loadEnv({ ...validEnv, NODE_ENV: "production", ARGON2_MEMORY_KIB: "4096" }),
+      loadEnv({
+        ...validEnv,
+        NODE_ENV: "production",
+        TRUSTED_ORIGINS: "https://tickets.example.com",
+        ARGON2_MEMORY_KIB: "4096",
+      }),
     ).toThrow(/ARGON2_MEMORY_KIB/);
     expect(() =>
-      loadEnv({ ...validEnv, NODE_ENV: "production", ARGON2_TIME_COST: "1" }),
+      loadEnv({
+        ...validEnv,
+        NODE_ENV: "production",
+        TRUSTED_ORIGINS: "https://tickets.example.com",
+        ARGON2_TIME_COST: "1",
+      }),
     ).toThrow(/ARGON2_TIME_COST/);
   });
 

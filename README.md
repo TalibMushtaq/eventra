@@ -44,10 +44,10 @@ cp apps/api/.env.example apps/api/.env
 cp apps/api/.env.test.example apps/api/.env.test
 ```
 
-The API validates `NODE_ENV`, `PORT`, `DATABASE_URL`, and the Argon2id cost
-parameters at startup and refuses to boot if they are invalid. `.env.test` uses
-deliberately cheap Argon2id values; production must stay at or above the OWASP
-baseline.
+The API validates `NODE_ENV`, `PORT`, `DATABASE_URL`, `TRUSTED_ORIGINS`, and the
+Argon2id cost parameters at startup and refuses to boot if they are invalid.
+`.env.test` uses deliberately cheap Argon2id values; production must stay at or
+above the OWASP baseline and must set `TRUSTED_ORIGINS` explicitly.
 
 ## Database
 
@@ -84,6 +84,11 @@ the guard can verify that client's host.
 
 Errors use `{ error: { code, message } }` for 400, 401, 403, 404, and 409
 responses. Unexpected failures return a sanitized 500.
+
+Helmet is enabled, CORS is restricted to `TRUSTED_ORIGINS`, browser mutations
+from untrusted origins return `403`, and mutation bodies must use
+`application/json` or receive `415`. Request logs contain only method, path,
+status, and duration; bodies and sensitive headers are never logged.
 
 ## Backend structure
 
