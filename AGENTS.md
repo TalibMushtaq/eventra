@@ -11,9 +11,17 @@
 
 ## Backend module layout
 
-- Each module under `apps/api/src/modules/<module>` separates
-  `<module>.routes.ts`, `<module>.controller.ts`, `<module>.service.ts`, and
-  `<module>.repository.ts`.
+- Keep the `auth`, `events`, and `bookings` module boundaries under
+  `apps/api/src/modules/`.
+- Each implemented module separates `<module>.routes.ts`,
+  `<module>.controller.ts`, `<module>.service.ts`, and
+  `<module>.repository.ts`. Modules without behavior stay route-only
+  placeholders until their layers are needed.
+- Prefer plain functions and small factories, such as
+  `createAuthRepository(prisma)` and
+  `createAuthService(repository, passwordHasher)`. Do not introduce classes
+  unless instance state is genuinely required; custom error types remain
+  classes.
 - Routes own Express wiring only.
 - Controllers own request validation and HTTP response mapping.
 - Services own business rules and transaction orchestration.

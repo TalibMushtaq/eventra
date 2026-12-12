@@ -93,10 +93,12 @@ status, and duration; bodies and sensitive headers are never logged.
 
 ## Backend structure
 
-Each `apps/api/src/modules/<module>` separates `routes` (Express wiring),
-`controllers` (validation and HTTP responses), `services` (business rules and
-transaction orchestration), and `repositories` (Prisma queries). Auth is
-implemented; events and bookings are scaffolded for their upcoming endpoints.
+Each implemented `apps/api/src/modules/<module>` separates `routes` (Express
+wiring), `controllers` (validation and HTTP responses), `services` (business
+rules and transaction orchestration), and `repositories` (Prisma queries).
+Layers are plain functions built by small factories, with dependencies passed
+explicitly. Auth is implemented; events and bookings are route-only
+placeholders for their upcoming endpoints.
 
 ## Shared contracts
 

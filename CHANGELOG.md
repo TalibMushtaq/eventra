@@ -1,3 +1,9 @@
+## [2026-12-13] - Function-based API layers
+**What changed:** Replaced the auth controller, service, and repository classes with small factory functions that close over the Prisma client, repository, and password hasher. Reduced the events and bookings modules to route-only placeholders and removed their empty controller/service/repository files. Updated the module guidance in `AGENTS.md` and `README.md`.
+**Why:** These components had no instance state. Plain functions with explicit dependencies are easier to follow and explain, so the change was made before login expanded the API surface. Registration behavior is unchanged.
+**Impact:** `createApp()` now composes plain functions end to end. Custom error types remain classes, middleware is unchanged, and the events/bookings routes still mount as empty routers.
+**Follow-ups:** Add event and booking layers when their features land; add login separately.
+
 ## [2026-12-13] - Phase 02 review fixes
 **What changed:** Moved duplicate-email HTTP mapping out of `AuthRepository` into `AuthController` through an `EmailAlreadyRegisteredError` domain error, and removed raw error objects from server startup/shutdown logs.
 **Why:** Repositories should not know HTTP status codes, and startup/shutdown failures can contain connection details that should not be logged.

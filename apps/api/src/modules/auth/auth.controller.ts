@@ -15,21 +15,23 @@ function toPublicUser(user: User) {
   };
 }
 
-export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+export function createAuthController(authService: AuthService) {
+  return {
+    async register(request: Request, response: Response): Promise<void> {
+      const input = registerSchema.parse(request.body);
 
-  register = async (request: Request, response: Response): Promise<void> => {
-    const input = registerSchema.parse(request.body);
+      try {
+        const user = await authService.register(input);
+        response.status(201).json({ user: toPublicUser(user) });
+      } catch (error) {
+        if (error instanceof EmailAlreadyRegisteredError) {
+          throw AppError.conflict("EMAIL_IN_USE", error.message);
+        }
 
-    try {
-      const user = await this.authService.register(input);
-      response.status(201).json({ user: toPublicUser(user) });
-    } catch (error) {
-      if (error instanceof EmailAlreadyRegisteredError) {
-        throw AppError.conflict("EMAIL_IN_USE", error.message);
+        throw error;
       }
-
-      throw error;
-    }
+    },
   };
 }
+
+export type AuthController = ReturnType<typeof createAuthController>;

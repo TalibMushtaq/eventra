@@ -7,20 +7,22 @@ export interface CreateUserData {
   passwordHash: string;
 }
 
-export class AuthRepository {
-  constructor(private readonly db: PrismaClient) {}
+export function createAuthRepository(db: PrismaClient) {
+  return {
+    async createUser(data: CreateUserData): Promise<User> {
+      try {
+        return await db.user.create({ data });
+      } catch (error) {
+        // Keep HTTP concerns out of persistence: translate the unique violation
+        // into a domain error for the controller to map.
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+          throw new EmailAlreadyRegisteredError();
+        }
 
-  async createUser(data: CreateUserData): Promise<User> {
-    try {
-      return await this.db.user.create({ data });
-    } catch (error) {
-      // Keep HTTP concerns out of persistence: translate the unique violation
-      // into a domain error for the controller to map.
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-        throw new EmailAlreadyRegisteredError();
+        throw error;
       }
-
-      throw error;
-    }
-  }
+    },
+  };
 }
+
+export type AuthRepository = ReturnType<typeof createAuthRepository>;
