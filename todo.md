@@ -39,7 +39,8 @@
 - [x] Expired-session cleanup
 - [x] Authentication and security audit
 
-### 04. Event Creation and Listing
+### 04. Event Creation and Listing — complete
+> Verified 2026-12-13: admin creation, strict validation, server-derived availability, canonical unique codes including archived rows, concurrent duplicate handling, and authenticated upcoming listing. 140 API tests pass uncached; typecheck and build pass.
 
 - [x] Event database model and constraints
 - [x] Create events (admin)

@@ -62,6 +62,22 @@
   repository instead. Generated model types may be used for typing at the
   boundaries.
 
+## Events
+
+- `POST /api/events` requires `ADMIN`; `GET /api/events` requires any session.
+- `eventCode` is canonicalized to trimmed uppercase in `@app/contracts` and a
+  database check enforces the same form. Uniqueness is global, so archived rows
+  keep their code reserved. Translate Prisma `P2002` in the repository and
+  return `409 EVENT_CODE_IN_USE`.
+- `capacity` is the only client-settable inventory field. The service derives
+  `seatsAvailable` from it on creation; never accept availability, `deletedAt`,
+  or other server state from a client (the schema is strict).
+- `startsAt` must be an ISO timestamp with an explicit offset. Integer inputs
+  are bounded to PostgreSQL's `INTEGER` range at the contract boundary.
+- Listing returns a bare array, filters `deletedAt IS NULL` and `startsAt > now`
+  in the repository, includes sold-out events, and orders by `(startsAt, id)`
+  ascending. An event at the request instant counts as started.
+
 ## API errors
 
 - All HTTP errors use `{ error: { code, message } }`.
