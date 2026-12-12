@@ -36,6 +36,13 @@ export function createAuthRepository(db: PrismaClient) {
     async createSession(data: CreateSessionData): Promise<void> {
       await db.session.create({ data });
     },
+
+    async findSessionWithUserByTokenHash(tokenHash: string) {
+      return db.session.findUnique({
+        where: { tokenHash },
+        include: { user: true },
+      });
+    },
   };
 }
 

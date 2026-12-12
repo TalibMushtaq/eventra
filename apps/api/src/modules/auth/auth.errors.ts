@@ -11,3 +11,10 @@ export class InvalidCredentialsError extends Error {
     this.name = "InvalidCredentialsError";
   }
 }
+
+export class InvalidSessionError extends Error {
+  constructor() {
+    super("Invalid session.");
+    this.name = "InvalidSessionError";
+  }
+}

@@ -31,3 +31,28 @@ export function setSessionCookie(
 ): void {
   response.cookie(SESSION_COOKIE_NAME, token, createSessionCookieOptions(options));
 }
+
+export function getSessionToken(cookieHeader: string | undefined): string | undefined {
+  if (!cookieHeader) {
+    return undefined;
+  }
+
+  for (const part of cookieHeader.split(";")) {
+    const separator = part.indexOf("=");
+    if (separator === -1) {
+      continue;
+    }
+
+    if (part.slice(0, separator).trim() !== SESSION_COOKIE_NAME) {
+      continue;
+    }
+
+    try {
+      return decodeURIComponent(part.slice(separator + 1).trim());
+    } catch {
+      return undefined;
+    }
+  }
+
+  return undefined;
+}

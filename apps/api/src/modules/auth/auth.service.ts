@@ -1,19 +1,13 @@
-import { createHash, randomBytes } from "node:crypto";
 import type { LoginInput, RegisterInput } from "@app/contracts";
 import type { User } from "@prisma/client";
-import { InvalidCredentialsError } from "./auth.errors.js";
+import type { AuthContext } from "./auth-context.js";
+import { InvalidCredentialsError, InvalidSessionError } from "./auth.errors.js";
 import type { AuthRepository } from "./auth.repository.js";
 import type { PasswordHasher } from "./password-hasher.js";
+import { createSessionToken, hashSessionToken, isSessionToken } from "./session-token.js";
 
 const DUMMY_PASSWORD = "invalid-password-placeholder";
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
-
-function createSessionToken(): { token: string; tokenHash: string } {
-  const token = randomBytes(32).toString("base64url");
-  const tokenHash = createHash("sha256").update(token).digest("hex");
-
-  return { token, tokenHash };
-}
 
 export function createAuthService(
   authRepository: AuthRepository,
@@ -53,6 +47,31 @@ export function createAuthService(
 
       // The controller delivers the raw token in a cookie; it stays out of JSON.
       return { user, token, expiresAt };
+    },
+
+    async authenticateSession(token: string): Promise<AuthContext> {
+      if (!isSessionToken(token)) {
+        throw new InvalidSessionError();
+      }
+
+      const session = await authRepository.findSessionWithUserByTokenHash(
+        hashSessionToken(token),
+      );
+
+      if (
+        !session ||
+        session.revokedAt !== null ||
+        session.expiresAt.getTime() <= Date.now()
+      ) {
+        throw new InvalidSessionError();
+      }
+
+      // The included user is read from the database on every request.
+      return {
+        userId: session.userId,
+        role: session.user.role,
+        sessionId: session.id,
+      };
     },
   };
 }
