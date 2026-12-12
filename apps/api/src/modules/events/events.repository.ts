@@ -1,4 +1,5 @@
-import type { Event, PrismaClient } from "@prisma/client";
+import { Prisma, type Event, type PrismaClient } from "@prisma/client";
+import { EventCodeInUseError } from "./events.errors.js";
 
 export interface CreateEventData {
   eventCode: string;
@@ -14,7 +15,18 @@ export interface CreateEventData {
 export function createEventsRepository(db: PrismaClient) {
   return {
     async createEvent(data: CreateEventData): Promise<Event> {
-      return db.event.create({ data });
+      try {
+        return await db.event.create({ data });
+      } catch (error) {
+        // The unique index is the source of truth, so collisions are detected
+        // on insert rather than by a pre-read that could race. Archived rows
+        // keep their code, and they hit the same constraint.
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+          throw new EventCodeInUseError();
+        }
+
+        throw error;
+      }
     },
   };
 }

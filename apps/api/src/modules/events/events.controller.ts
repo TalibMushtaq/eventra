@@ -2,6 +2,7 @@ import { createEventSchema, type PublicEvent } from "@app/contracts";
 import type { Event } from "@prisma/client";
 import type { Request, Response } from "express";
 import { AppError } from "../../errors/app-error.js";
+import { EventCodeInUseError } from "./events.errors.js";
 import type { EventsService } from "./events.service.js";
 
 /** Expose only client-visible fields; archival state stays server-side. */
@@ -29,9 +30,19 @@ export function createEventsController(eventsService: EventsService) {
       }
 
       const input = createEventSchema.parse(request.body);
-      const event = await eventsService.createEvent(input);
 
-      response.status(201).json({ event: toPublicEvent(event) });
+      try {
+        const event = await eventsService.createEvent(input);
+        response.status(201).json({ event: toPublicEvent(event) });
+      } catch (error) {
+        // The database constraint decides uniqueness; report it as a conflict
+        // without exposing the constraint name or driver details.
+        if (error instanceof EventCodeInUseError) {
+          throw AppError.conflict("EVENT_CODE_IN_USE", error.message);
+        }
+
+        throw error;
+      }
     },
   };
 }
