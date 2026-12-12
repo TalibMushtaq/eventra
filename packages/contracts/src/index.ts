@@ -15,7 +15,9 @@ export {
   createEventSchema,
   eventCodeSchema,
   eventSchema,
+  eventsResponseSchema,
   type CreateEventInput,
   type CreateEventResponse,
+  type EventsResponse,
   type PublicEvent,
 } from "./event.js";

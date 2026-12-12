@@ -20,6 +20,13 @@ export function createEventsService(eventsRepository: EventsRepository) {
         seatsAvailable: input.capacity,
       });
     },
+
+    async listUpcomingEvents(): Promise<Event[]> {
+      // Read the clock once per request so one response is grouped around a
+      // single instant; the repository compares with a strict greater-than,
+      // so an event at that exact instant counts as started.
+      return eventsRepository.findUpcomingEvents(new Date());
+    },
   };
 }
 

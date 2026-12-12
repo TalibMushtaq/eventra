@@ -28,6 +28,16 @@ export function createEventsRepository(db: PrismaClient) {
         throw error;
       }
     },
+
+    async findUpcomingEvents(now: Date): Promise<Event[]> {
+      return db.event.findMany({
+        // Archived rows are hidden but keep their code for history joins.
+        // Availability is intentionally unfiltered: sold-out events still show.
+        where: { deletedAt: null, startsAt: { gt: now } },
+        // Equal start instants fall back to id so paging and tests are stable.
+        orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+      });
+    },
   };
 }
 

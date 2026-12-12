@@ -44,6 +44,16 @@ export function createEventsController(eventsService: EventsService) {
         throw error;
       }
     },
+
+    async list(request: Request, response: Response): Promise<void> {
+      if (!request.auth) {
+        throw AppError.unauthorized("UNAUTHENTICATED", "Authentication required.");
+      }
+
+      const events = await eventsService.listUpcomingEvents();
+
+      response.status(200).json(events.map(toPublicEvent));
+    },
   };
 }
 
