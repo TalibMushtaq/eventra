@@ -1,3 +1,4 @@
+import { Prisma, type PrismaClient } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createArgon2PasswordHasher } from "../../src/modules/auth/argon2-password-hasher.js";
 import { disconnectPrisma, prisma } from "../../src/prisma.js";
@@ -69,6 +70,77 @@ describe("admin seed", () => {
     expect(after.passwordHash).toBe(before.passwordHash);
     expect(after.name).toBe(before.name);
     expect(await prisma.user.count()).toBe(1);
+  });
+
+  it("handles concurrent first-time seeding without a unique violation", async () => {
+    const input = parseAdminSeedEnv(validEnv);
+    let arrived = 0;
+    let releaseBarrier: (() => void) | undefined;
+    const barrier = new Promise<void>((resolve) => {
+      releaseBarrier = resolve;
+    });
+
+    const racyDb = {
+      user: {
+        async findUnique(args: Prisma.UserFindUniqueArgs) {
+          const result = await prisma.user.findUnique(args);
+          arrived += 1;
+          if (arrived === 2) {
+            releaseBarrier?.();
+          }
+          if (arrived <= 2) {
+            await barrier;
+          }
+          return result;
+        },
+        async create(args: Prisma.UserCreateArgs) {
+          return prisma.user.create(args);
+        },
+      },
+    } as unknown as PrismaClient;
+
+    const results = await Promise.all([
+      seedAdmin({ db: racyDb, passwordHasher }, input),
+      seedAdmin({ db: racyDb, passwordHasher }, input),
+    ]);
+
+    expect(results.map((result) => result.status).sort()).toEqual([
+      "created",
+      "unchanged",
+    ]);
+
+    const users = await prisma.user.findMany({
+      where: { email: "admin@example.com" },
+    });
+    expect(users).toHaveLength(1);
+    expect(users[0]?.role).toBe("ADMIN");
+    const unchanged = results.find((result) => result.status === "unchanged");
+    expect(unchanged).toMatchObject({ userId: users[0]?.id });
+  });
+
+  it("rejects a raced ordinary-user collision without promoting", async () => {
+    const input = parseAdminSeedEnv(validEnv);
+    let lookups = 0;
+    const existingUser = { id: "existing-user-id", role: "USER" };
+    const racingDb = {
+      user: {
+        async findUnique() {
+          lookups += 1;
+          return lookups === 1 ? null : (existingUser as never);
+        },
+        async create() {
+          throw new Prisma.PrismaClientKnownRequestError("unique constraint", {
+            code: "P2002",
+            clientVersion: "6.19.3",
+          });
+        },
+      },
+    } as unknown as PrismaClient;
+
+    await expect(
+      seedAdmin({ db: racingDb, passwordHasher }, input),
+    ).rejects.toBeInstanceOf(AdminSeedCollisionError);
+    expect(lookups).toBe(2);
   });
 
   it.each([

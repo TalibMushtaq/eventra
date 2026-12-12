@@ -1,5 +1,5 @@
 import { emailSchema, passwordSchema } from "@app/contracts";
-import type { PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import type { PasswordHasher } from "../modules/auth/password-hasher.js";
 
@@ -64,16 +64,36 @@ export async function seedAdmin(
   }
 
   const passwordHash = await passwordHasher.hash(input.ADMIN_PASSWORD);
-  const user = await db.user.create({
-    data: {
-      name: "Admin",
-      email: input.ADMIN_EMAIL,
-      passwordHash,
-      role: "ADMIN",
-    },
-  });
 
-  return { status: "created", userId: user.id };
+  try {
+    const user = await db.user.create({
+      data: {
+        name: "Admin",
+        email: input.ADMIN_EMAIL,
+        passwordHash,
+        role: "ADMIN",
+      },
+    });
+
+    return { status: "created", userId: user.id };
+  } catch (error) {
+    // Another seed won the race. Re-read the winner and never promote a USER.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      const winner = await db.user.findUnique({
+        where: { email: input.ADMIN_EMAIL },
+      });
+
+      if (winner?.role === "ADMIN") {
+        return { status: "unchanged", userId: winner.id };
+      }
+
+      if (winner) {
+        throw new AdminSeedCollisionError();
+      }
+    }
+
+    throw error;
+  }
 }
 
 export function formatAdminSeedResult(result: AdminSeedResult, email: string): string {

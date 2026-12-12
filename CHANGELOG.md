@@ -1,3 +1,9 @@
+## [2026-12-13] - Fix concurrent admin seed race
+**What changed:** When concurrent seed runs both attempt to create the same admin, the loser now catches Prisma `P2002`, re-reads the winning row, and returns `unchanged` when it is an `ADMIN`. If the winning row is an ordinary `USER`, the seed still throws `AdminSeedCollisionError` without promoting it. Added deterministic concurrent-create and raced-collision tests.
+**Why:** Two first-time seed processes could race past the initial lookup and produce a unique-constraint failure instead of an idempotent result.
+**Impact:** Concurrent admin seeding is idempotent, existing users are never promoted, and the seed remains safe to rerun.
+**Follow-ups:** None.
+
 ## [2026-12-13] - Hybrid backend test layout
 **What changed:** Moved auth feature tests into `apps/api/src/modules/auth/__tests__/`; moved cross-feature integration/config/error/middleware/seed/maintenance tests and the shared database helper into `apps/api/tests/`. Updated imports, Vitest include and coverage patterns, added `tsconfig.test.json`, updated the typecheck script, and documented the layout in `AGENTS.md`.
 **Why:** Keep feature tests beside their modules while grouping shared integration infrastructure and helpers for easier discovery and maintenance.
