@@ -1,3 +1,9 @@
+## [2026-12-13] - Duplicate event codes
+**What changed:** `createEventsRepository` now catches Prisma `P2002` and throws `EventCodeInUseError`, which `events.controller.ts` maps to `409 EVENT_CODE_IN_USE` with "That event code is already in use." No pre-read is used, so the unique index remains the sole authority; archived rows keep their code and collide the same way. Added four tests for exact, case-and-space, archived-code, and concurrent collisions. The concurrency test builds two apps from separate Prisma clients and asserts exactly one `201` and one `409` with a single stored row. `createApp` now accepts an optional `prisma` client for that purpose.
+**Why:** Two admins can submit the same code at once, and a pre-check would still allow both inserts to pass the read before either commits.
+**Impact:** Duplicate creation fails deterministically at the database boundary. API suite: 132 tests across 19 files pass uncached; the full monorepo typecheck passes.
+**Follow-ups:** Event listing is still unimplemented; `GET /api/events` remains the next Phase 04 item.
+
 ## [2026-12-13] - Track backend phases in todo.md
 **What changed:** Added `todo.md` to the repository root with the backend, frontend, release, and workflow checklist. Marked "Create events (admin)" and "Add reusable test fixtures as needed" complete, matching the verified `POST /api/events` work and the shared `tests/session-fixture.ts`.
 **Why:** The checklist previously lived outside the repository, so progress was not visible in version control alongside the code it describes.

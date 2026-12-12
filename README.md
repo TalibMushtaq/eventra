@@ -105,7 +105,10 @@ the guard can verify that client's host.
   are rejected. `seatsAvailable` is derived from `capacity` on the server, and
   client-supplied inventory or archival fields return `400`. Responds `201`
   with `{ event: { ... } }`. Anonymous requests return `401`, ordinary users
-  return `403`, and cookie-bearing requests must send a trusted `Origin`.
+  return `403`, and cookie-bearing requests must send a trusted `Origin`. A
+  duplicate canonical code, including one still held by an archived event,
+  returns `409 EVENT_CODE_IN_USE`; the database unique index decides, so
+  simultaneous creates cannot both succeed.
 
 Authentication middleware validates the `session` cookie, loads the current
 user role from the database, and attaches `{ userId, role, sessionId }` to
