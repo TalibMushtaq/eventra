@@ -1,3 +1,9 @@
+## [2026-12-13] - Wrapped event list responses
+**What changed:** `GET /api/events` now returns `{ events: [...] }` instead of a bare array, and `eventsResponseSchema` is a strict object wrapping the array. Updated the list tests, `README.md`, `AGENTS.md`, and `plan.md`, which also now uses `EVENT_CODE_IN_USE` in its error example instead of `DUPLICATE_EVENT_CODE`.
+**Why:** Wrapping the collection reserves room for pagination metadata so adding it later is not a breaking contract change; the planning documents should match the implemented error code.
+**Impact:** The list body shape changed for API consumers; single-resource responses keep their `{ event }` wrapper. Pagination itself is not implemented.
+**Follow-ups:** When pagination arrives, extend the wrapper rather than replacing `events`.
+
 ## [2026-12-13] - Phase 04 audit
 **What changed:** Audited Phase 04 against `plan.md`, `db-design.md`, `decision.md`, and both TODO checklists. Confirmed admin-only creation, strict unknown-field rejection, offset-aware timestamps, `INTEGER` bounds, server-derived `seatsAvailable`, canonical code storage, archived-code reservation, `P2002` mapping, and authenticated upcoming listing. Verified in `tickets_test` that `Event_eventCode_key`, the partial `Event_startsAt_id_active_idx`, and all six Event check constraints exist. Strengthened the concurrent-create test to assert distinct `pg_backend_pid()` values so connection independence is proven rather than assumed. Recorded the event invariants in `AGENTS.md` and marked Phase 04 complete in both checklists.
 **Why:** The planning documents require the database constraint, not an application pre-check, to settle uniqueness, and future admin edit and booking slices must not undo the canonical-code or server-owned inventory rules.

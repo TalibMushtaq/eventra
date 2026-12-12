@@ -109,10 +109,11 @@ the guard can verify that client's host.
   duplicate canonical code, including one still held by an archived event,
   returns `409 EVENT_CODE_IN_USE`; the database unique index decides, so
   simultaneous creates cannot both succeed.
-- `GET /api/events` — requires a session (either role) and returns a bare array
-  of upcoming, non-archived events ordered by `startsAt` ascending then `id`
-  ascending. Sold-out events are included, and an event at or past its start
-  instant is excluded. Anonymous requests return `401 UNAUTHENTICATED`.
+- `GET /api/events` — requires a session (either role) and returns
+  `{ events: [...] }` ordered by `startsAt` ascending then `id` ascending. The
+  wrapper leaves room for pagination metadata later. Sold-out events are
+  included, and an event at or past its start instant is excluded. Anonymous
+  requests return `401 UNAUTHENTICATED`.
 
 Authentication middleware validates the `session` cookie, loads the current
 user role from the database, and attaches `{ userId, role, sessionId }` to

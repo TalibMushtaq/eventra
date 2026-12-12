@@ -74,9 +74,9 @@
   or other server state from a client (the schema is strict).
 - `startsAt` must be an ISO timestamp with an explicit offset. Integer inputs
   are bounded to PostgreSQL's `INTEGER` range at the contract boundary.
-- Listing returns a bare array, filters `deletedAt IS NULL` and `startsAt > now`
-  in the repository, includes sold-out events, and orders by `(startsAt, id)`
-  ascending. An event at the request instant counts as started.
+- Listing returns `{ events: [...] }`, filters `deletedAt IS NULL` and
+  `startsAt > now` in the repository, includes sold-out events, and orders by
+  `(startsAt, id)` ascending. An event at the request instant counts as started.
 
 ## API errors
 
