@@ -43,6 +43,10 @@ export function createAuthRepository(db: PrismaClient) {
         include: { user: true },
       });
     },
+
+    async findUserById(id: string): Promise<User | null> {
+      return db.user.findUnique({ where: { id } });
+    },
   };
 }
 

@@ -8,6 +8,7 @@ import { requireJsonBody } from "./middleware/require-json.js";
 import { createTrustedOriginMiddleware } from "./middleware/trusted-origin.js";
 import { createArgon2PasswordHasher } from "./modules/auth/argon2-password-hasher.js";
 import { createAuthController } from "./modules/auth/auth.controller.js";
+import { createAuthenticationMiddleware } from "./modules/auth/auth.middleware.js";
 import { createAuthRepository } from "./modules/auth/auth.repository.js";
 import { createAuthRouter } from "./modules/auth/auth.routes.js";
 import { createAuthService } from "./modules/auth/auth.service.js";
@@ -39,12 +40,16 @@ export function createApp(): Express {
   const authController = createAuthController(authService, {
     secureCookies: shouldUseSecureCookies(env.NODE_ENV),
   });
+  const authenticationMiddleware = createAuthenticationMiddleware(authService);
   const loginRateLimiter = createLoginRateLimiter({
     limit: env.LOGIN_RATE_LIMIT_MAX,
     windowMs: env.LOGIN_RATE_LIMIT_WINDOW_MS,
   });
 
-  app.use("/api/auth", createAuthRouter(authController, loginRateLimiter));
+  app.use(
+    "/api/auth",
+    createAuthRouter(authController, loginRateLimiter, authenticationMiddleware),
+  );
   app.use("/api/events", createEventsRouter());
   app.use("/api/bookings", createBookingsRouter());
 

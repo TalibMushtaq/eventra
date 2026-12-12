@@ -30,3 +30,18 @@ export const loginSchema = z.strictObject({
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+
+export const publicUserSchema = z.strictObject({
+  id: z.uuid(),
+  name: z.string().min(1),
+  email: z.email(),
+  role: z.enum(["USER", "ADMIN"]),
+  createdAt: z.iso.datetime(),
+});
+
+export const meResponseSchema = z.strictObject({
+  user: publicUserSchema,
+});
+
+export type PublicUser = z.infer<typeof publicUserSchema>;
+export type MeResponse = z.infer<typeof meResponseSchema>;

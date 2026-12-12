@@ -73,6 +73,16 @@ export function createAuthService(
         sessionId: session.id,
       };
     },
+
+    async getCurrentUser(userId: string): Promise<User> {
+      const user = await authRepository.findUserById(userId);
+
+      if (!user) {
+        throw new InvalidSessionError();
+      }
+
+      return user;
+    },
   };
 }
 

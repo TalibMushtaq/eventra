@@ -1,18 +1,22 @@
-import { loginSchema, registerSchema } from "@app/contracts";
+import { loginSchema, registerSchema, type PublicUser } from "@app/contracts";
 import type { User } from "@prisma/client";
 import type { Request, Response } from "express";
 import { AppError } from "../../errors/app-error.js";
-import { EmailAlreadyRegisteredError, InvalidCredentialsError } from "./auth.errors.js";
+import {
+  EmailAlreadyRegisteredError,
+  InvalidCredentialsError,
+  InvalidSessionError,
+} from "./auth.errors.js";
 import type { AuthService } from "./auth.service.js";
 import { setSessionCookie } from "./session-cookie.js";
 
-function toPublicUser(user: User) {
+function toPublicUser(user: User): PublicUser {
   return {
     id: user.id,
     name: user.name,
     email: user.email,
     role: user.role,
-    createdAt: user.createdAt,
+    createdAt: user.createdAt.toISOString(),
   };
 }
 
@@ -56,6 +60,25 @@ export function createAuthController(
             "INVALID_CREDENTIALS",
             "Invalid email or password.",
           );
+        }
+
+        throw error;
+      }
+    },
+
+    async me(request: Request, response: Response): Promise<void> {
+      const auth = request.auth;
+
+      if (!auth) {
+        throw AppError.unauthorized("UNAUTHENTICATED", "Authentication required.");
+      }
+
+      try {
+        const user = await authService.getCurrentUser(auth.userId);
+        response.status(200).json({ user: toPublicUser(user) });
+      } catch (error) {
+        if (error instanceof InvalidSessionError) {
+          throw AppError.unauthorized("UNAUTHENTICATED", "Authentication required.");
         }
 
         throw error;
