@@ -1,7 +1,7 @@
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../../app.js";
-import { disconnectPrisma } from "../../prisma.js";
+import { disconnectPrisma, prisma } from "../../prisma.js";
 import { resetDatabase } from "../../test/database.js";
 
 beforeEach(async () => {
@@ -63,6 +63,49 @@ describe("POST /api/auth/login", () => {
     expect(unknownEmail.status).toBe(401);
     expect(unknownEmail.body).toEqual(expected);
     expect(wrongPassword.body).toEqual(unknownEmail.body);
+    expect(await prisma.session.count()).toBe(0);
+  });
+
+  it("persists a digest-only session with a 24-hour expiry for each successful login", async () => {
+    const app = createApp();
+    const registration = await registerUser(app);
+    expect(registration.status).toBe(201);
+
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { email: "ada@example.com" },
+    });
+    const before = Date.now();
+    const first = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "ada@example.com", password: "correct horse battery" });
+    const second = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "ada@example.com", password: "correct horse battery" });
+    const after = Date.now();
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+
+    const sessions = await prisma.session.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(sessions).toHaveLength(2);
+    expect(new Set(sessions.map((session) => session.tokenHash)).size).toBe(2);
+
+    for (const session of sessions) {
+      expect(session.tokenHash).toMatch(/^[a-f0-9]{64}$/);
+      expect(session.revokedAt).toBeNull();
+      expect(session.expiresAt.getTime()).toBeGreaterThanOrEqual(
+        before + 24 * 60 * 60 * 1000 - 5_000,
+      );
+      expect(session.expiresAt.getTime()).toBeLessThanOrEqual(
+        after + 24 * 60 * 60 * 1000 + 5_000,
+      );
+    }
+
+    expect(JSON.stringify(first.body)).not.toMatch(/token|hash/i);
+    expect(JSON.stringify(second.body)).not.toMatch(/token|hash/i);
   });
 
   it("rate limits repeated login attempts", async () => {
