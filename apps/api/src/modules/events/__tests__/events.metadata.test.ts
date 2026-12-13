@@ -187,6 +187,15 @@ describe("event metadata on POST /api/events", () => {
     { url: "//evil.example/x.webp", field: "galleryImageUrls" as const },
     { url: "/../secret.webp", field: "coverImageUrl" as const },
     { url: "images/no-leading-slash.webp", field: "galleryImageUrls" as const },
+    // Backslash, control-character and dot-segment origin escapes.
+    { url: "/\\evil.example/x.webp", field: "coverImageUrl" as const },
+    { url: "/\t/evil.example/x.webp", field: "galleryImageUrls" as const },
+    { url: "/catalog/../secret.webp", field: "coverImageUrl" as const },
+    // Query, fragment and authority tricks on otherwise valid schemes.
+    { url: "/catalog/live-concert.webp?x=1", field: "galleryImageUrls" as const },
+    { url: "/catalog/live-concert.webp#frame", field: "coverImageUrl" as const },
+    { url: "https:evil.example/x.webp", field: "coverImageUrl" as const },
+    { url: "https://user:pass@cdn.example.com/x.webp", field: "galleryImageUrls" as const },
   ])("rejects the unsafe image URL $url in $field", async ({ url, field }) => {
     const { token } = await createSessionFixture("ADMIN");
 
@@ -236,6 +245,21 @@ describe("event metadata on POST /api/events", () => {
     expect((await storedMetadata(https.body.event.id))?.galleryImageUrls).toEqual([
       "https://cdn.example.com/gallery/one.webp",
     ]);
+
+    // Schemes are case-insensitive; URL parsing normalizes the protocol.
+    const uppercase = await postEvent(
+      {
+        ...baseEvent,
+        eventCode: "UPPERCASE-COVER",
+        coverImageUrl: "HTTPS://CDN.EXAMPLE.COM/cover.webp",
+      },
+      token,
+    );
+
+    expect(uppercase.status).toBe(201);
+    expect(uppercase.body.event.coverImageUrl).toBe(
+      "HTTPS://CDN.EXAMPLE.COM/cover.webp",
+    );
   });
 
   it.each([
@@ -376,6 +400,24 @@ describe("event metadata on PUT /api/events/:id", () => {
     expect(stored?.galleryImageUrls).toEqual([]);
     expect(stored?.latitude).toBeNull();
     expect(stored?.longitude).toBeNull();
+  });
+
+  it.each([
+    { label: "latitude alone", body: { latitude: null } },
+    { label: "longitude alone", body: { longitude: 77.5 } },
+  ])("rejects a partial coordinate pair on update: $label", async ({ body }) => {
+    const { token } = await createSessionFixture("ADMIN");
+    const event = await seedEvent(future(24 * HOUR_MS), {
+      eventCode: "PARTIAL-PAIR",
+    });
+
+    const response = await putEvent(event.id, { ...editable, ...body }, token);
+
+    expectValidationError(response);
+
+    const stored = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
+    expect(stored.latitude).toBeNull();
+    expect(stored.longitude).toBeNull();
   });
 
   it("preserves metadata when the keys are absent from the update", async () => {
