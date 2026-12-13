@@ -99,6 +99,9 @@
 - Listing returns `{ events: [...] }`, filters `deletedAt IS NULL` and
   `startsAt > now` in the repository, includes sold-out events, and orders by
   `(startsAt, id)` ascending. An event at the request instant counts as started.
+- Listing and search use the process clock for the "upcoming" boundary; every
+  eligibility decision (booking, cancellation, rescheduling a start, adding
+  seats) reads `clock_timestamp()` after the row lock. Do not swap those.
 - `GET /api/events/search` reuses `findUpcomingEvents` with optional `name`,
   `venue`, `category`, `from`, `to`, `minPriceMinor`, and `maxPriceMinor`
   filters from `searchEventsQuerySchema`: name and venue are case-insensitive

@@ -84,14 +84,15 @@
 - [x] Restore available seats transactionally
 - [x] Verify concurrent cancellation and rollback behavior
 
-### 09. Backend Verification
+### 09. Backend Verification — complete
+> Verified 2026-12-13: all required endpoints plus `me`/`logout` pass integration tests and an HTTP smoke test on a freshly migrated database; auth, ownership, admin policies, concurrency, rollback and inventory invariants are covered. 286 API tests pass uncached; coverage 87.5% statements; lint, typecheck and build pass.
 
-- [ ] Verify all required API endpoints
-- [ ] Verify authentication and authorization
-- [ ] Run integration and concurrency tests
-- [ ] Generate test coverage report
-- [ ] Verify type checking and production build
-- [ ] Complete API documentation
+- [x] Verify all required API endpoints
+- [x] Verify authentication and authorization
+- [x] Run integration and concurrency tests
+- [x] Generate test coverage report
+- [x] Verify type checking and production build
+- [x] Complete API documentation
 
 ## Frontend
 

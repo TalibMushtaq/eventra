@@ -71,7 +71,7 @@ disabled for tests. Race-condition tests should use `createPrismaClient()` from
 `apps/api/src/prisma.ts` so each request gets an independent connection.
 
 All destructive test cleanup must go through `resetDatabase()` in
-`apps/api/src/test/database.ts`. It aborts unless `NODE_ENV=test`, the cleanup
+`apps/api/tests/database.ts`. It aborts unless `NODE_ENV=test`, the cleanup
 client's datasource host is local, and the live connection reports
 `tickets_test`. Cleanup clients must be created with `createPrismaClient()` so
 the guard can verify that client's host.
@@ -261,7 +261,7 @@ pnpm dev             # all apps in watch mode
 pnpm build           # build all apps
 pnpm test            # run all test suites
 pnpm test:coverage   # run all test suites with coverage
-pnpm lint            # lint all apps
+pnpm lint            # lint the web app (the API has no lint script yet)
 pnpm typecheck       # type-check all apps
 ```
 
@@ -273,6 +273,23 @@ pnpm --filter @app/web dev   # Web on http://localhost:5173
 ```
 
 The Vite dev server proxies `/api` to the API on port `3000`.
+
+## Known limitations
+
+- Authentication uses opaque, database-backed session cookies rather than bearer
+  JWTs. It is token-based and revocable, but API clients must carry cookies.
+- Login throttling is in-process and keyed on the client address. Behind a
+  reverse proxy, configure trusted proxy handling or every request shares one
+  bucket; registration is not rate limited.
+- Listing and search decide "upcoming" with the application clock, while
+  booking, cancellation, rescheduling and seat additions read PostgreSQL's
+  `clock_timestamp()` under the row lock. Keep the two clocks in sync.
+- `DELETE /api/events/:id` archives an event; it never hard-deletes, and it
+  refuses while a confirmed booking exists.
+- Lists and search return every matching upcoming event; pagination is not
+  implemented.
+- The API has no lint script; root `pnpm lint` currently covers the web app.
+- The React frontend is not implemented yet; `apps/web` renders the scaffold.
 
 ## My AI Usage
 
