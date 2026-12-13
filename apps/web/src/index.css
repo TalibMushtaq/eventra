@@ -1,1 +1,161 @@
 @import "tailwindcss";
+
+/*
+ * Eventra design tokens.
+ *
+ * Values come from the frontend reference (frontend-desing.html) so every
+ * utility resolves to the prototype palette instead of Tailwind defaults.
+ * Registering them in @theme is what makes bg-ink, text-cream, font-display,
+ * rounded-card and rounded-pill available across the app.
+ */
+@theme {
+  --color-ink: #191815;
+  --color-cream: #f5efe5;
+  --color-paper: #fffbf3;
+  --color-orange: #ff5a19;
+  --color-burnt: #b6340a;
+  --color-olive: #d9e4b4;
+  --color-line: #cfc4b5;
+  --color-muted: #625b51;
+  --color-sand: #e8d9c9;
+  --color-sand-dark: #d8c5b3;
+  --color-focus: #2767d6;
+
+  --font-display: "Arial Black", "DejaVu Sans", sans-serif;
+  --font-sans: Arial, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  --radius-card: 13px;
+  --radius-pill: 100px;
+
+  /* Ticket notches and dashed cuts keep the stub motif consistent. */
+  --radius-stub: 10px;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: 0;
+    line-height: 1.03;
+    /* Balanced wrapping stops oversized display lines from orphaning words. */
+    text-wrap: balance;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  /* Tailwind's preflight uses the default cursor for buttons; the reference
+     treats every enabled control as clickable. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  /* One visible focus treatment for every interactive element. */
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background-color: var(--color-orange);
+    color: var(--color-ink);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* Single page gutter shared by header, sections and footer. */
+  .shell {
+    width: min(1320px, calc(100% - 96px));
+    margin-inline: auto;
+  }
+
+  @media (max-width: 1000px) {
+    .shell {
+      width: calc(100% - 48px);
+    }
+  }
+
+  @media (max-width: 650px) {
+    .shell {
+      width: calc(100% - 28px);
+    }
+  }
+
+  /* Screen-reader-only content, kept here so labels work even without the
+     matching Tailwind utility being generated. */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+
+  /* Off-screen until focused, then pinned to the top of the page. */
+  .skip-link {
+    position: absolute;
+    left: 12px;
+    top: -150px;
+    z-index: 50;
+    padding: 10px 16px;
+    border: 1px solid var(--color-ink);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .skip-link:focus {
+    top: 12px;
+  }
+}
