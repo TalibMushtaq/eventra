@@ -329,6 +329,39 @@ describe("POST /api/events/:id/book", () => {
     expect(storedEvent.seatsAvailable).toBe(7);
   });
 
+  it("keeps the exact total beyond JavaScript's safe integer range", async () => {
+    const { token } = await createSessionFixture("USER");
+    // 2_147_483_647 * 4_194_305 exceeds Number.MAX_SAFE_INTEGER, so Number
+    // multiplication would drift by one and violate the database check.
+    const price = 2_147_483_647;
+    const count = 4_194_305;
+    const event = await seedEvent(future(HOUR_MS), {
+      ticketPriceMinor: price,
+      capacity: count,
+      seatsAvailable: count,
+    });
+
+    const response = await book(event.id, { ticketCount: count }, token);
+
+    expect(response.status).toBe(201);
+    expect(typeof response.body.booking.totalPriceMinor).toBe("string");
+    expect(response.body.booking.totalPriceMinor).toBe("9007201398030335");
+
+    const stored = await prisma.booking.findFirstOrThrow({
+      where: { eventId: event.id },
+    });
+    expect(stored.totalPriceMinor).toBe(9_007_201_398_030_335n);
+  });
+
+  it("rejects a malformed event id", async () => {
+    const { token } = await createSessionFixture("USER");
+
+    const response = await book("not-a-uuid", { ticketCount: 1 }, token);
+
+    expectValidationError(response);
+    expect(await prisma.booking.count()).toBe(0);
+  });
+
   it("rolls back the seat decrement when the booking insert fails", async () => {
     const { user } = await createSessionFixture("USER");
     const event = await seedEvent(future(48 * HOUR_MS), {
