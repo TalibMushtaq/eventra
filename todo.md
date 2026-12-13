@@ -116,13 +116,14 @@
 - [x] Create reusable UI components
 - [x] Implement loading, empty and error states
 
-### 11. Authentication
+### 11. Authentication — complete
+> Verified 2026-12-13: registration, login, session restore, logout, protected routes and admin-only navigation. 33 web tests pass; Playwright verified the real flows against the API, including reload persistence, the admin role and mobile navigation. Lint, typecheck and build pass.
 
-- [ ] Registration page
-- [ ] Login page
-- [ ] Protected routes
-- [ ] Session restoration and logout
-- [ ] Role-based navigation
+- [x] Registration page
+- [x] Login page
+- [x] Protected routes
+- [x] Session restoration and logout
+- [x] Role-based navigation
 
 ### 12. Event Discovery
 

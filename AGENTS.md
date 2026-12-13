@@ -185,6 +185,16 @@
 - No production mock data. Placeholders and empty states are explicit; the
   sample catalogue comes from `db:seed:events`.
 - Keep the frontend dependency-light: add a package only for a clear need.
+- Authentication state lives in `apps/web/src/features/auth`: `AuthProvider`
+  restores `/auth/me` once, `useAuth` exposes the public user, and
+  `RequireAuth`/`RequireAdmin` guard routes. The session cookie is HttpOnly;
+  never read or store it in JavaScript, and never trust `document.cookie` for
+  auth decisions.
+- Sign-in and registration reuse the shared schemas, show field-level errors,
+  return generic credential copy, and redirect only to same-site paths
+  (`safeRedirect`). Registration does not create a session; it routes to login.
+- Navigation shows the admin link only for the server-returned `ADMIN` role,
+  and the server remains the authorization boundary.
 
 ## API errors
 

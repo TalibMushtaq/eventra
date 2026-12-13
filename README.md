@@ -251,11 +251,14 @@ The React app is a Phase 10 foundation, not a finished UI:
 - `apps/web/src/lib/api` is the typed client. It sends the session cookie on
   every call, maps error envelopes to `ApiError`, and parses responses with
   `@app/contracts`.
-- `apps/web/src/app` holds the router, root layout and placeholder pages.
-  Discovery, authentication, booking and admin screens arrive in later phases.
+- `apps/web/src/app` holds the router, root layout and placeholder pages, and
+  `apps/web/src/features/auth` holds the session provider, route guards, login
+  and registration pages.
 
-Routes `/events`, `/bookings` and `/admin` deliberately render placeholders;
-the home page is the only finished screen.
+`/login` and `/register` are public. `/bookings` requires a session and
+`/admin` requires the current `ADMIN` role; anonymous visitors are redirected
+to sign in and returned to the page they asked for. Discovery, booking and
+admin screens still render placeholders.
 
 ## Admin seed
 
@@ -318,7 +321,8 @@ pnpm --filter @app/api dev   # API on http://localhost:3000
 pnpm --filter @app/web dev   # Web on http://localhost:5173
 ```
 
-The Vite dev server proxies `/api` to the API on port `3000`.
+The Vite dev server proxies `/api` to the API on port `3000`. Set
+`API_PROXY_TARGET` to point the proxy at another API port when 3000 is taken.
 
 ## Known limitations
 
@@ -341,9 +345,12 @@ The Vite dev server proxies `/api` to the API on port `3000`.
 - Local image paths such as `/images/catalog/live-concert.webp` are frontend-relative;
   the API never serves or rewrites them. `http` URLs are accepted, but browsers
   may block them as mixed content on an HTTPS origin.
-- The React frontend currently provides the design system, layout and routing
-  foundation only; discovery, authentication, booking and admin screens are
-  still placeholders.
+- The React frontend implements the design system, layout, routing and
+  authentication flows; discovery, booking and admin screens are still
+  placeholders.
+- A failed session check is treated as signed out. Protected routes redirect to
+  sign in, but there is no background refresh if a session expires while an
+  already-open page waits for input.
 
 ## My AI Usage
 
