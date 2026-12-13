@@ -1,4 +1,9 @@
-import { createEventSchema, updateEventSchema, type PublicEvent } from "@app/contracts";
+import {
+  addSeatsSchema,
+  createEventSchema,
+  updateEventSchema,
+  type PublicEvent,
+} from "@app/contracts";
 import type { Event } from "@prisma/client";
 import type { Request, Response } from "express";
 import { z } from "zod";
@@ -8,6 +13,7 @@ import {
   EventCodeInUseError,
   EventHasConfirmedBookingsError,
   EventNotFoundError,
+  SeatCapacityOverflowError,
 } from "./events.errors.js";
 import type { EventsService } from "./events.service.js";
 
@@ -56,6 +62,10 @@ function translateEventError(error: unknown): never {
     throw AppError.conflict("EVENT_HAS_CONFIRMED_BOOKINGS", error.message);
   }
 
+  if (error instanceof SeatCapacityOverflowError) {
+    throw AppError.conflict("SEAT_CAPACITY_OVERFLOW", error.message);
+  }
+
   throw error;
 }
 
@@ -90,6 +100,20 @@ export function createEventsController(eventsService: EventsService) {
 
       try {
         const event = await eventsService.updateEvent(eventId, input);
+        response.status(200).json({ event: toPublicEvent(event) });
+      } catch (error) {
+        translateEventError(error);
+      }
+    },
+
+    async addSeats(request: Request, response: Response): Promise<void> {
+      assertAuthenticated(request);
+
+      const eventId = eventIdSchema.parse(request.params.id);
+      const { seats } = addSeatsSchema.parse(request.body);
+
+      try {
+        const event = await eventsService.addSeats(eventId, seats);
         response.status(200).json({ event: toPublicEvent(event) });
       } catch (error) {
         translateEventError(error);

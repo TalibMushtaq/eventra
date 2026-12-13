@@ -11,12 +11,15 @@ export {
   type RegisterInput,
 } from "./auth.js";
 export {
+  POSTGRES_INTEGER_MAX,
+  addSeatsSchema,
   createEventSchema,
   eventCodeSchema,
   eventResponseSchema,
   eventSchema,
   eventsResponseSchema,
   updateEventSchema,
+  type AddSeatsInput,
   type CreateEventInput,
   type EventResponse,
   type EventsResponse,

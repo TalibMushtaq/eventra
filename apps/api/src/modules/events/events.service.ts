@@ -1,9 +1,10 @@
-import type { CreateEventInput, UpdateEventInput } from "@app/contracts";
+import { POSTGRES_INTEGER_MAX, type CreateEventInput, type UpdateEventInput } from "@app/contracts";
 import type { Event } from "@prisma/client";
 import {
   EventAlreadyStartedError,
   EventHasConfirmedBookingsError,
   EventNotFoundError,
+  SeatCapacityOverflowError,
 } from "./events.errors.js";
 import type { EventsRepository } from "./events.repository.js";
 
@@ -76,6 +77,33 @@ export function createEventsService(eventsRepository: EventsRepository) {
           startsAt,
           ticketPriceMinor: input.ticketPriceMinor,
         });
+      });
+    },
+
+    async addSeats(eventId: string, seats: number): Promise<Event> {
+      return eventsRepository.transaction(async (tx) => {
+        // Same lock as updates: a concurrent addition or reschedule queues here.
+        await tx.lockEventForUpdate(eventId);
+
+        const event = await tx.findEventById(eventId);
+
+        if (!event || event.deletedAt !== null) {
+          throw new EventNotFoundError();
+        }
+
+        // Booking is closed once the event starts, so adding seats would only
+        // grow counters nobody can spend.
+        if (event.startsAt.getTime() <= Date.now()) {
+          throw new EventAlreadyStartedError("Started events cannot accept more seats.");
+        }
+
+        // Evaluated under the lock so two additions cannot both pass the bound
+        // and overflow the INTEGER columns.
+        if (event.capacity > POSTGRES_INTEGER_MAX - seats) {
+          throw new SeatCapacityOverflowError();
+        }
+
+        return tx.addSeats(eventId, seats);
       });
     },
   };

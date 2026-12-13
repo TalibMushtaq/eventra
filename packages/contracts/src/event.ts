@@ -8,7 +8,7 @@ import { z } from "zod";
 
 // Event columns are PostgreSQL INTEGER, so reject values the database cannot
 // store instead of turning a driver overflow into a 500 response.
-const POSTGRES_INTEGER_MAX = 2_147_483_647;
+export const POSTGRES_INTEGER_MAX = 2_147_483_647;
 
 const trimmedText = (maxLength: number) =>
   z.preprocess(
@@ -51,6 +51,11 @@ export const updateEventSchema = z.strictObject({
   ticketPriceMinor: z.number().int().min(0).max(POSTGRES_INTEGER_MAX),
 });
 
+export const addSeatsSchema = z.strictObject({
+  // Field name follows the documented addition payload: {"seats": 50}.
+  seats: z.number().int().min(1).max(POSTGRES_INTEGER_MAX),
+});
+
 export const eventSchema = z.strictObject({
   id: z.uuid(),
   eventCode: z.string().min(1),
@@ -74,6 +79,7 @@ export const eventsResponseSchema = z.strictObject({
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+export type AddSeatsInput = z.infer<typeof addSeatsSchema>;
 export type PublicEvent = z.infer<typeof eventSchema>;
 export type EventResponse = z.infer<typeof eventResponseSchema>;
 export type EventsResponse = z.infer<typeof eventsResponseSchema>;

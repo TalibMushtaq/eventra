@@ -16,9 +16,17 @@ export class EventNotFoundError extends Error {
 
 /** Raised when a started event would return to discovery. */
 export class EventAlreadyStartedError extends Error {
-  constructor() {
-    super("Started events cannot be rescheduled.");
+  constructor(message = "Started events cannot be rescheduled.") {
+    super(message);
     this.name = "EventAlreadyStartedError";
+  }
+}
+
+/** Raised when added seats would push a counter past the database limit. */
+export class SeatCapacityOverflowError extends Error {
+  constructor() {
+    super("Adding those seats would exceed the maximum capacity.");
+    this.name = "SeatCapacityOverflowError";
   }
 }
 

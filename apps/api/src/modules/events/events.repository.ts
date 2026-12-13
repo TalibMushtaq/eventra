@@ -80,6 +80,18 @@ function createEventQueries(db: TransactionClient) {
     async countConfirmedBookings(eventId: string): Promise<number> {
       return db.booking.count({ where: { eventId, status: "CONFIRMED" } });
     },
+
+    async addSeats(id: string, seats: number): Promise<Event> {
+      // Increment both counters atomically so they can never drift, and rely on
+      // the caller's row lock for the overflow bound checked before this write.
+      return db.event.update({
+        where: { id },
+        data: {
+          capacity: { increment: seats },
+          seatsAvailable: { increment: seats },
+        },
+      });
+    },
   };
 }
 

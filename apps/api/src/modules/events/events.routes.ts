@@ -11,6 +11,12 @@ export function createEventsRouter(
   // Creation and updates are admin-only; listing needs any authenticated user.
   router.post("/", authenticationMiddleware, requireAdmin, controller.create);
   router.put("/:id", authenticationMiddleware, requireAdmin, controller.update);
+  router.post(
+    "/:id/add-seats",
+    authenticationMiddleware,
+    requireAdmin,
+    controller.addSeats,
+  );
   router.get("/", authenticationMiddleware, controller.list);
 
   return router;
