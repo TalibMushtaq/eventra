@@ -107,13 +107,14 @@
 ## Frontend
 
 ### 10. Frontend Foundation
+> Foundation verified 2026-12-13: Eventra tokens, UI primitives, typed API client, router, root layout, responsive navigation and placeholder pages. 23 web tests pass; lint, typecheck and production build pass. Feature folders arrive with the feature screens.
 
 - [x] Initialize React, Vite and Tailwind CSS
 - [ ] Establish feature-based directory structure
-- [ ] Configure routing and shared API client
-- [ ] Integrate shared validation contracts
-- [ ] Create reusable UI components
-- [ ] Implement loading, empty and error states
+- [x] Configure routing and shared API client
+- [x] Integrate shared validation contracts
+- [x] Create reusable UI components
+- [x] Implement loading, empty and error states
 
 ### 11. Authentication
 

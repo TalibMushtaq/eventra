@@ -238,6 +238,25 @@ Turbo builds dependency packages before `dev`, `test`, and `typecheck`, so the
 root commands work from a clean checkout. If you run a package script directly,
 build the contracts package first.
 
+## Frontend structure
+
+The React app is a Phase 10 foundation, not a finished UI:
+
+- `apps/web/src/index.css` owns the Eventra tokens (`@theme`), base typography
+  and global focus/motion rules. Use the generated utilities (`bg-ink`,
+  `font-display`, `rounded-card`) instead of raw hex values.
+- `apps/web/src/components/ui` holds the shared primitives: `Button`/
+  `buttonClasses`, `Badge`, `Card`, `Container`, `Logo`, `StatePanel`,
+  `SkipLink` and `SectionHeading`.
+- `apps/web/src/lib/api` is the typed client. It sends the session cookie on
+  every call, maps error envelopes to `ApiError`, and parses responses with
+  `@app/contracts`.
+- `apps/web/src/app` holds the router, root layout and placeholder pages.
+  Discovery, authentication, booking and admin screens arrive in later phases.
+
+Routes `/events`, `/bookings` and `/admin` deliberately render placeholders;
+the home page is the only finished screen.
+
 ## Admin seed
 
 Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `apps/api/.env` or pass them inline:
@@ -322,7 +341,9 @@ The Vite dev server proxies `/api` to the API on port `3000`.
 - Local image paths such as `/images/catalog/live-concert.webp` are frontend-relative;
   the API never serves or rewrites them. `http` URLs are accepted, but browsers
   may block them as mixed content on an HTTPS origin.
-- The React frontend is not implemented yet; `apps/web` renders the scaffold.
+- The React frontend currently provides the design system, layout and routing
+  foundation only; discovery, authentication, booking and admin screens are
+  still placeholders.
 
 ## My AI Usage
 

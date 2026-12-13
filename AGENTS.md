@@ -167,6 +167,25 @@
   write. It increments only `seatsAvailable`; never assign `capacity` or the
   stored prices to "repair" an inconsistent row.
 
+## Frontend
+
+- Styling comes from `apps/web/src/index.css`: Eventra tokens registered in
+  Tailwind `@theme`. Use utilities (`bg-ink`, `text-cream`, `font-display`,
+  `rounded-card`) rather than raw hex or one-off arbitrary colours.
+- Reuse `apps/web/src/components/ui` primitives before adding new ones. Keep
+  controls at least 44px, keep a visible focus ring, and respect
+  `prefers-reduced-motion`.
+- Network calls go through `apps/web/src/lib/api`. It sends
+  `credentials: "include"`, maps the `{ error: { code, message } }` envelope to
+  `ApiError`, and parses every response with `@app/contracts`. Do not call
+  `fetch` in components or hardcode response shapes.
+- Routes, layout and pages live in `apps/web/src/app`; register routes in
+  `router.tsx` and mount them inside `RootLayout`. Placeholders stay honest
+  until the feature exists.
+- No production mock data. Placeholders and empty states are explicit; the
+  sample catalogue comes from `db:seed:events`.
+- Keep the frontend dependency-light: add a package only for a clear need.
+
 ## API errors
 
 - All HTTP errors use `{ error: { code, message } }`.
