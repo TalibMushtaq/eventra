@@ -17,6 +17,7 @@ export function createEventsRouter(
     requireAdmin,
     controller.addSeats,
   );
+  router.post("/:id/book", authenticationMiddleware, controller.book);
   router.delete("/:id", authenticationMiddleware, requireAdmin, controller.archive);
   router.get("/search", authenticationMiddleware, controller.search);
   router.get("/", authenticationMiddleware, controller.list);

@@ -1,9 +1,10 @@
 import { POSTGRES_INTEGER_MAX, type CreateEventInput, type SearchEventsQuery, type UpdateEventInput } from "@app/contracts";
-import type { Event } from "@prisma/client";
+import type { Booking, Event } from "@prisma/client";
 import {
   EventAlreadyStartedError,
   EventHasConfirmedBookingsError,
   EventNotFoundError,
+  InsufficientSeatsError,
   SeatCapacityOverflowError,
 } from "./events.errors.js";
 import type { EventQueries, EventsRepository } from "./events.repository.js";
@@ -139,6 +140,54 @@ export function createEventsService(eventsRepository: EventsRepository) {
         }
 
         await tx.archiveEvent(eventId, new Date());
+      });
+    },
+
+    async bookTickets(
+      eventId: string,
+      userId: string,
+      ticketCount: number,
+    ): Promise<Booking> {
+      return eventsRepository.transaction(async (tx) => {
+        // Lock before reading so a concurrent sale or admin change queues, and
+        // re-read mutable state only after the lock is held.
+        await tx.lockEventForUpdate(eventId);
+
+        const event = await tx.findEventById(eventId);
+
+        if (!event || event.deletedAt !== null) {
+          throw new EventNotFoundError();
+        }
+
+        // Database time after the lock: waiting counts against eligibility.
+        const bookedAt = await tx.readDatabaseClock();
+
+        // Equality with the start instant means booking is closed.
+        if (event.startsAt.getTime() <= bookedAt.getTime()) {
+          throw new EventAlreadyStartedError("Started events cannot be booked.");
+        }
+
+        if (event.seatsAvailable < ticketCount) {
+          throw new InsufficientSeatsError();
+        }
+
+        // Snapshot the price before writing; later edits must not rewrite it.
+        const unitPriceMinor = event.ticketPriceMinor;
+        const totalPriceMinor = BigInt(unitPriceMinor) * BigInt(ticketCount);
+
+        // Both writes share this transaction, so a failed insert rolls the
+        // decrement back and the inventory invariant survives.
+        await tx.decrementSeats(eventId, ticketCount);
+
+        return tx.createBooking({
+          userId,
+          eventId,
+          ticketCount,
+          unitPriceMinor,
+          totalPriceMinor,
+          status: "CONFIRMED",
+          bookedAt,
+        });
       });
     },
   };

@@ -1,4 +1,4 @@
-import { Prisma, type Event, type PrismaClient } from "@prisma/client";
+import { Prisma, type Booking, type Event, type PrismaClient } from "@prisma/client";
 import { EventCodeInUseError } from "./events.errors.js";
 
 type TransactionClient = Prisma.TransactionClient;
@@ -31,6 +31,16 @@ export interface EventFilters {
   to?: Date;
   minPriceMinor?: number;
   maxPriceMinor?: number;
+}
+
+export interface CreateBookingData {
+  userId: string;
+  eventId: string;
+  ticketCount: number;
+  unitPriceMinor: number;
+  totalPriceMinor: bigint;
+  status: "CONFIRMED";
+  bookedAt: Date;
 }
 
 /**
@@ -144,6 +154,33 @@ function createEventQueries(db: TransactionClient) {
       // uniqueness guarantee survive; discovery filters on deletedAt.
       return db.event.update({ where: { id }, data: { deletedAt } });
     },
+
+    async decrementSeats(id: string, ticketCount: number): Promise<Event> {
+      // The caller holds the row lock and has already checked availability, so
+      // a plain decrement cannot race. The check constraint still bounds it.
+      return db.event.update({
+        where: { id },
+        data: { seatsAvailable: { decrement: ticketCount } },
+      });
+    },
+
+    async createBooking(data: CreateBookingData): Promise<Booking> {
+      return db.booking.create({ data });
+    },
+
+    async readDatabaseClock(): Promise<Date> {
+      // Database time after the lock, so a request that waited cannot book an
+      // event that started in the meantime, even if the app clock is wrong.
+      const [row] = await db.$queryRaw<Array<{ now: Date }>>`
+        SELECT clock_timestamp() AS now
+      `;
+
+      if (!row) {
+        throw new Error("clock_timestamp() returned no row");
+      }
+
+      return row.now;
+    },
   };
 }
 
@@ -158,7 +195,11 @@ export function createEventsRepository(prisma: PrismaClient) {
      * under it, and the write all share the same transaction.
      */
     async transaction<T>(work: (tx: EventQueries) => Promise<T>): Promise<T> {
-      return prisma.$transaction((client) => work(createEventQueries(client)));
+      return prisma.$transaction((client) => work(createEventQueries(client)), {
+        // Pin the documented isolation level rather than inheriting whatever
+        // the database default happens to be.
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+      });
     },
   };
 }

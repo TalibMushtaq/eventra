@@ -30,6 +30,14 @@ export class SeatCapacityOverflowError extends Error {
   }
 }
 
+/** Raised when a booking asks for more seats than remain available. */
+export class InsufficientSeatsError extends Error {
+  constructor() {
+    super("Not enough seats available.");
+    this.name = "InsufficientSeatsError";
+  }
+}
+
 /** Raised when a reschedule or archive would move a sale deadline. */
 export class EventHasConfirmedBookingsError extends Error {
   constructor(message = "Events with confirmed bookings cannot be rescheduled.") {

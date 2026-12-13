@@ -56,6 +56,12 @@ export const addSeatsSchema = z.strictObject({
   seats: z.number().int().min(1).max(POSTGRES_INTEGER_MAX),
 });
 
+export const bookTicketsSchema = z.strictObject({
+  // The actor, price, and status are derived server-side, so they are absent
+  // and strictObject rejects any attempt to supply them.
+  ticketCount: z.number().int().min(1).max(POSTGRES_INTEGER_MAX),
+});
+
 /**
  * Blank form values mean "no filter", which gives search a natural reset
  * without a separate endpoint or a magic sentinel value.
@@ -146,9 +152,27 @@ export const eventsResponseSchema = z.strictObject({
   events: z.array(eventSchema),
 });
 
+export const bookingSchema = z.strictObject({
+  id: z.uuid(),
+  eventId: z.uuid(),
+  ticketCount: z.number().int().min(1),
+  unitPriceMinor: z.number().int().min(0),
+  // BigInt cannot travel through JSON, so the total is a decimal string.
+  totalPriceMinor: z.string().regex(/^\d+$/),
+  status: z.enum(["CONFIRMED", "CANCELLED"]),
+  bookedAt: z.iso.datetime(),
+});
+
+export const bookingResponseSchema = z.strictObject({
+  booking: bookingSchema,
+});
+
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 export type AddSeatsInput = z.infer<typeof addSeatsSchema>;
+export type BookTicketsInput = z.infer<typeof bookTicketsSchema>;
+export type PublicBooking = z.infer<typeof bookingSchema>;
+export type BookingResponse = z.infer<typeof bookingResponseSchema>;
 export type SearchEventsQuery = z.infer<typeof searchEventsQuerySchema>;
 export type PublicEvent = z.infer<typeof eventSchema>;
 export type EventResponse = z.infer<typeof eventResponseSchema>;

@@ -1,19 +1,23 @@
 import {
   addSeatsSchema,
+  bookTicketsSchema,
   createEventSchema,
   searchEventsQuerySchema,
   updateEventSchema,
+  type PublicBooking,
   type PublicEvent,
 } from "@app/contracts";
-import type { Event } from "@prisma/client";
+import type { Booking, Event } from "@prisma/client";
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { AppError } from "../../errors/app-error.js";
+import type { AuthContext } from "../auth/auth-context.js";
 import {
   EventAlreadyStartedError,
   EventCodeInUseError,
   EventHasConfirmedBookingsError,
   EventNotFoundError,
+  InsufficientSeatsError,
   SeatCapacityOverflowError,
 } from "./events.errors.js";
 import type { EventsService } from "./events.service.js";
@@ -35,11 +39,26 @@ function toPublicEvent(event: Event): PublicEvent {
   };
 }
 
-/** The router already requires a session; this narrows the optional field. */
-function assertAuthenticated(request: Request): void {
+/** Serialize the stored total as a decimal string; BigInt cannot cross JSON. */
+function toPublicBooking(booking: Booking): PublicBooking {
+  return {
+    id: booking.id,
+    eventId: booking.eventId,
+    ticketCount: booking.ticketCount,
+    unitPriceMinor: booking.unitPriceMinor,
+    totalPriceMinor: booking.totalPriceMinor.toString(),
+    status: booking.status,
+    bookedAt: booking.bookedAt.toISOString(),
+  };
+}
+
+/** The router already requires a session; this narrows and returns it. */
+function assertAuthenticated(request: Request): AuthContext {
   if (!request.auth) {
     throw AppError.unauthorized("UNAUTHENTICATED", "Authentication required.");
   }
+
+  return request.auth;
 }
 
 /**
@@ -65,6 +84,10 @@ function translateEventError(error: unknown): never {
 
   if (error instanceof SeatCapacityOverflowError) {
     throw AppError.conflict("SEAT_CAPACITY_OVERFLOW", error.message);
+  }
+
+  if (error instanceof InsufficientSeatsError) {
+    throw AppError.conflict("INSUFFICIENT_SEATS", error.message);
   }
 
   throw error;
@@ -138,6 +161,24 @@ export function createEventsController(eventsService: EventsService) {
       try {
         await eventsService.archiveEvent(eventId);
         response.status(204).end();
+      } catch (error) {
+        translateEventError(error);
+      }
+    },
+
+    async book(request: Request, response: Response): Promise<void> {
+      const auth = assertAuthenticated(request);
+
+      const eventId = eventIdSchema.parse(request.params.id);
+      const { ticketCount } = bookTicketsSchema.parse(request.body);
+
+      try {
+        const booking = await eventsService.bookTickets(
+          eventId,
+          auth.userId,
+          ticketCount,
+        );
+        response.status(201).json({ booking: toPublicBooking(booking) });
       } catch (error) {
         translateEventError(error);
       }
