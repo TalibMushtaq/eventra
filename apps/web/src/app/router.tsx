@@ -2,12 +2,12 @@ import { createBrowserRouter, type RouteObject } from "react-router-dom";
 import { LoginPage } from "../features/auth/pages/login-page";
 import { RegisterPage } from "../features/auth/pages/register-page";
 import { RequireAdmin, RequireAuth } from "../features/auth/require-auth";
+import { AdminPage } from "../features/admin/pages/admin-page";
 import { BookingsPage } from "../features/bookings/pages/bookings-page";
 import { DiscoveryPage } from "../features/events/pages/discovery-page";
 import { EventDetailPage } from "../features/events/pages/event-detail-page";
 import { HomePage } from "../features/events/pages/home-page";
 import { NotFoundPage } from "./pages/not-found-page";
-import { PlaceholderPage } from "./pages/placeholder-page";
 import { RootLayout } from "./root-layout";
 
 /**
@@ -50,10 +50,7 @@ export const routes: RouteObject[] = [
         path: "admin",
         element: (
           <RequireAdmin>
-            <PlaceholderPage
-              title="Admin"
-              description="Event management arrives with the admin phase. Until then, this screen is just a marker."
-            />
+            <AdminPage />
           </RequireAdmin>
         ),
       },

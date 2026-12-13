@@ -11,6 +11,9 @@ export {
   type RegisterInput,
 } from "./auth.js";
 export {
+  EVENT_DESCRIPTION_MAX_LENGTH,
+  EVENT_GALLERY_MAX_IMAGES,
+  EVENT_IMAGE_URL_MAX_LENGTH,
   POSTGRES_INTEGER_MAX,
   addSeatsSchema,
   bookTicketsSchema,
@@ -21,6 +24,7 @@ export {
   eventCodeSchema,
   eventResponseSchema,
   eventSchema,
+  isSafeImageUrl,
   eventsResponseSchema,
   searchEventsQuerySchema,
   updateEventSchema,
