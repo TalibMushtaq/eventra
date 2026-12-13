@@ -27,12 +27,15 @@ export type StateTone = "loading" | "empty" | "error";
  */
 export function StatePanel({
   tone,
+  label,
   title,
   description,
   action,
   className,
 }: {
   tone: StateTone;
+  /** Overrides the tone's default kicker when the cause is more specific. */
+  label?: string;
   title: string;
   description?: string;
   action?: React.ReactNode;
@@ -67,7 +70,7 @@ export function StatePanel({
           aria-hidden="true"
           className={`size-[9px] rounded-full ${styles.dotClass}`}
         />
-        {styles.label}
+        {label ?? styles.label}
       </p>
       <p className="font-display text-[1.15rem] leading-tight tracking-[-0.04em]">
         {title}

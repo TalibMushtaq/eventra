@@ -2,6 +2,7 @@ import { createBrowserRouter, type RouteObject } from "react-router-dom";
 import { LoginPage } from "../features/auth/pages/login-page";
 import { RegisterPage } from "../features/auth/pages/register-page";
 import { RequireAdmin, RequireAuth } from "../features/auth/require-auth";
+import { BookingsPage } from "../features/bookings/pages/bookings-page";
 import { DiscoveryPage } from "../features/events/pages/discovery-page";
 import { EventDetailPage } from "../features/events/pages/event-detail-page";
 import { HomePage } from "../features/events/pages/home-page";
@@ -41,10 +42,7 @@ export const routes: RouteObject[] = [
         path: "bookings",
         element: (
           <RequireAuth>
-            <PlaceholderPage
-              title="Your bookings"
-              description="Ticket history and cancellation controls arrive in Phase 14. Confirmed bookings are already recorded and will appear here."
-            />
+            <BookingsPage />
           </RequireAuth>
         ),
       },

@@ -12,7 +12,7 @@ import { EventBookingPanel } from "../components/event-booking-panel";
 import { EventGallery } from "../components/event-gallery";
 import { formatEventDate, isSoldOut } from "../event-format";
 import { useEvent } from "../use-event";
-import { useNow } from "../use-now";
+import { useNow } from "../../../lib/use-now";
 
 const BREADCRUMB_CLASS = "font-bold";
 

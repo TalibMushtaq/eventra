@@ -46,6 +46,7 @@ describe("authentication flows", () => {
   it("redirects anonymous visitors from a protected route and returns them after login", async () => {
     mockAnonymous();
     const login = vi.spyOn(api.auth, "login").mockResolvedValue({ user: baseUser });
+    vi.spyOn(api.bookings, "mine").mockResolvedValue({ bookings: [] });
 
     renderAppAt("/bookings");
 
@@ -63,7 +64,7 @@ describe("authentication flows", () => {
       password: "correct horse battery",
     });
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Your bookings" }),
+      await screen.findByRole("heading", { level: 1, name: "My bookings" }),
     ).toBeInTheDocument();
   });
 
