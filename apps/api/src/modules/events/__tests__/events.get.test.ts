@@ -19,9 +19,9 @@ const eventPayload = {
   ticketPriceMinor: 49950,
   capacity: 120,
   description: "An evening of live music with an opening act.",
-  coverImageUrl: "/catalog/live-concert.webp",
+  coverImageUrl: "/images/catalog/live-concert.webp",
   galleryImageUrls: [
-    "/catalog/live-concert.webp",
+    "/images/catalog/live-concert.webp",
     "https://cdn.example.com/gallery/one.webp",
   ],
   latitude: 12.9716,

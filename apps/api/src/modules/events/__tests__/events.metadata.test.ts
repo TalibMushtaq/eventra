@@ -25,9 +25,9 @@ const baseEvent = { ...editable, capacity: 120 };
 
 const fullMetadata = {
   description: "An evening of live music with an opening act.",
-  coverImageUrl: "/catalog/live-concert.webp",
+  coverImageUrl: "/images/catalog/live-concert.webp",
   galleryImageUrls: [
-    "/catalog/live-concert.webp",
+    "/images/catalog/live-concert.webp",
     "https://cdn.example.com/gallery/one.webp",
   ],
   latitude: 12.9716,
@@ -190,10 +190,10 @@ describe("event metadata on POST /api/events", () => {
     // Backslash, control-character and dot-segment origin escapes.
     { url: "/\\evil.example/x.webp", field: "coverImageUrl" as const },
     { url: "/\t/evil.example/x.webp", field: "galleryImageUrls" as const },
-    { url: "/catalog/../secret.webp", field: "coverImageUrl" as const },
+    { url: "/images/catalog/../secret.webp", field: "coverImageUrl" as const },
     // Query, fragment and authority tricks on otherwise valid schemes.
-    { url: "/catalog/live-concert.webp?x=1", field: "galleryImageUrls" as const },
-    { url: "/catalog/live-concert.webp#frame", field: "coverImageUrl" as const },
+    { url: "/images/catalog/live-concert.webp?x=1", field: "galleryImageUrls" as const },
+    { url: "/images/catalog/live-concert.webp#frame", field: "coverImageUrl" as const },
     { url: "https:evil.example/x.webp", field: "coverImageUrl" as const },
     { url: "https://user:pass@cdn.example.com/x.webp", field: "galleryImageUrls" as const },
   ])("rejects the unsafe image URL $url in $field", async ({ url, field }) => {
@@ -273,7 +273,7 @@ describe("event metadata on POST /api/events", () => {
         ...baseEvent,
         galleryImageUrls: Array.from(
           { length: 9 },
-          (_unused, index) => `/catalog/event-${index}.webp`,
+          (_unused, index) => `/images/catalog/event-${index}.webp`,
         ),
       },
     },

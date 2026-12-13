@@ -24,11 +24,11 @@ export const sampleEvents: CreateEventData[] = [
     seatsAvailable: 240,
     description:
       "A late-night set of synth-driven indie rock with two support acts, a full light rig and standing floor access.",
-    coverImageUrl: "/catalog/live-concert.webp",
+    coverImageUrl: "/images/catalog/live-concert.webp",
     galleryImageUrls: [
-      "/catalog/live-concert.webp",
-      "/catalog/contemporary-gallery.webp",
-      "/catalog/night-market.webp",
+      "/images/catalog/live-concert.webp",
+      "/images/catalog/contemporary-gallery.webp",
+      "/images/catalog/night-market.webp",
     ],
     latitude: 12.9959,
     longitude: 77.6974,
@@ -44,10 +44,10 @@ export const sampleEvents: CreateEventData[] = [
     seatsAvailable: 80,
     description:
       "An intimate acoustic quartet session. Doors open thirty minutes before the first set; seating is unreserved.",
-    coverImageUrl: "/catalog/jazz-club.webp",
+    coverImageUrl: "/images/catalog/jazz-club.webp",
     galleryImageUrls: [
-      "/catalog/jazz-club.webp",
-      "/catalog/sculpture-gallery.webp",
+      "/images/catalog/jazz-club.webp",
+      "/images/catalog/sculpture-gallery.webp",
     ],
     latitude: 12.9719,
     longitude: 77.6412,
@@ -63,12 +63,12 @@ export const sampleEvents: CreateEventData[] = [
     seatsAvailable: 160,
     description:
       "A three-act drama staged in the round, followed by a short conversation with the cast. Contains haze and sudden sound.",
-    coverImageUrl: "/theatre-gallery/cover-wide-stage.webp",
+    coverImageUrl: "/images/galleries/theatre/cover-wide-stage.webp",
     galleryImageUrls: [
-      "/theatre-gallery/cover-wide-stage.webp",
-      "/theatre-gallery/gallery-backstage.webp",
-      "/theatre-gallery/gallery-curtain-call.webp",
-      "/theatre-gallery/gallery-performer.webp",
+      "/images/galleries/theatre/cover-wide-stage.webp",
+      "/images/galleries/theatre/gallery-backstage.webp",
+      "/images/galleries/theatre/gallery-curtain-call.webp",
+      "/images/galleries/theatre/gallery-performer.webp",
     ],
     latitude: 13.0785,
     longitude: 80.2583,
@@ -84,10 +84,10 @@ export const sampleEvents: CreateEventData[] = [
     seatsAvailable: 500,
     description:
       "An open-air market of independent studios, street food and a small stage. Free entry for children under ten.",
-    coverImageUrl: "/catalog/night-market.webp",
+    coverImageUrl: "/images/catalog/night-market.webp",
     galleryImageUrls: [
-      "/catalog/night-market.webp",
-      "/catalog/night-basketball.webp",
+      "/images/catalog/night-market.webp",
+      "/images/catalog/night-basketball.webp",
     ],
     latitude: 12.9141,
     longitude: 74.856,

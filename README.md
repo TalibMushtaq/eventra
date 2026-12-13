@@ -256,8 +256,8 @@ variables.
 
 For the Eventra development catalogue, run
 `pnpm --filter @app/api db:seed:events`. It upserts four upcoming events that
-reference the frontend's sample WebP assets (`/catalog/...` and
-`/theatre-gallery/...`) and never changes capacity or availability. The assets
+reference the frontend's sample WebP assets (`/images/catalog/...` and
+`/images/galleries/theatre/...`) and never changes capacity or availability. The assets
 must exist in `apps/web/public`; this seed is optional and separate from admin
 seeding.
 
@@ -319,7 +319,7 @@ The Vite dev server proxies `/api` to the API on port `3000`.
 - Event media and location are provider-independent values: the API stores
   URLs and coordinates but does not upload, inspect, resize or host images,
   geocode addresses, or verify coordinates against the venue text.
-- Local image paths such as `/catalog/live-concert.webp` are frontend-relative;
+- Local image paths such as `/images/catalog/live-concert.webp` are frontend-relative;
   the API never serves or rewrites them. `http` URLs are accepted, but browsers
   may block them as mixed content on an HTTPS origin.
 - The React frontend is not implemented yet; `apps/web` renders the scaffold.

@@ -30,7 +30,7 @@ const LOCAL_IMAGE_PATH = /^\/[A-Za-z0-9._~\-/]+$/;
 
 /**
  * Media stays provider-independent until object storage lands: either a local
- * public path such as `/catalog/live-concert.webp` or an absolute http(s) URL.
+ * public path such as `/images/catalog/live-concert.webp` or an absolute http(s) URL.
  * Everything else (javascript:, data:, file:, protocol-relative or traversal)
  * is refused before it can reach an <img> tag.
  */
