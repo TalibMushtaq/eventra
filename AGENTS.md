@@ -65,8 +65,8 @@
 ## Events
 
 - `POST /api/events`, `PUT /api/events/:id`, `POST /api/events/:id/add-seats`,
-  and `DELETE /api/events/:id` require `ADMIN`; `GET /api/events` and
-  `GET /api/events/search` require any session.
+  and `DELETE /api/events/:id` require `ADMIN`; `GET /api/events`,
+  `GET /api/events/:id`, and `GET /api/events/search` require any session.
 - `eventCode` is canonicalized to trimmed uppercase in `@app/contracts` and a
   database check enforces the same form. Uniqueness is global, so archived rows
   keep their code reserved. Translate Prisma `P2002` in the repository and
@@ -74,6 +74,17 @@
 - `capacity` is the only client-settable inventory field. The service derives
   `seatsAvailable` from it on creation; never accept availability, `deletedAt`,
   or other server state from a client (the schemas are strict).
+- Event metadata is optional and provider-independent: `description` (at most
+  2000 characters), `coverImageUrl`, `galleryImageUrls` (`String[]`, at most 8,
+  database default empty), and `latitude`/`longitude` (-90..90 and -180..180,
+  both or neither). Image URLs accept an absolute `http`/`https` URL with an
+  authority or a path beginning with `/` for a frontend public asset; reject
+  other schemes, credentials, backslashes, control characters and traversal.
+  Keep the scheme rule in `@app/contracts` so the browser and API agree.
+- Metadata follows the strict-schema rule: absent fields keep their stored
+  value on `PUT`, `null` clears a value or both coordinates, and `[]` clears
+  the gallery. Never default an omitted update field to `null`; an older client
+  must not erase metadata. Coordinate pairing is a Zod refinement.
 - `PUT /api/events/:id` is admin-only and replaces only the editable fields.
   Inventory fields are rejected by the strict schema and preserved from the
   stored row; an event keeps its own code but stealing another's returns
@@ -102,6 +113,12 @@
 - Listing and search use the process clock for the "upcoming" boundary; every
   eligibility decision (booking, cancellation, rescheduling a start, adding
   seats) reads `clock_timestamp()` after the row lock. Do not swap those.
+- `GET /api/events/:id` requires any session, reads through the repository with
+  only `deletedAt IS NULL` as the filter, and returns the shared `{ event }`
+  wrapper. Past events are readable here even though listing and search exclude
+  them; archived and missing rows return `404`, malformed ids return `400`.
+  Register it after `/search` so the literal segment is not parsed as an id.
+  Extend `toPublicEvent`; do not add a second presenter.
 - `GET /api/events/search` reuses `findUpcomingEvents` with optional `name`,
   `venue`, `category`, `from`, `to`, `minPriceMinor`, and `maxPriceMinor`
   filters from `searchEventsQuerySchema`: name and venue are case-insensitive
@@ -129,8 +146,9 @@
   events. Order by `(bookedAt DESC, id ASC)` in the repository to match the
   `(userId, bookedAt DESC, id)` index.
 - History exposes the booking's stored `unitPriceMinor` and `totalPriceMinor`
-  (decimal string) together with current event metadata; never the event's
-  current price.
+  (decimal string) together with a deliberately small current event summary
+  (code, name, venue, category, start); never the event's current price, and
+  not the media or coordinate metadata.
 - Booking creation stays in the events module: the transaction is event-owned
   (`findLockedActiveEvent` → clock → decrement → insert), and the bookings
   module composes the same event query facade for cancellation rather than

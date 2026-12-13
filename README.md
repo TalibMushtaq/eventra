@@ -98,7 +98,8 @@ the guard can verify that client's host.
   the current session, clears the `session` cookie using the centralized config,
   and returns `204 No Content`. Other sessions for the same user remain valid.
 - `POST /api/events` — admin-only. Accepts `{ eventCode, name, venue, category,
-  startsAt, ticketPriceMinor, capacity }`, trims text, canonicalizes `eventCode`
+  startsAt, ticketPriceMinor, capacity }` plus the optional metadata below,
+  trims text, canonicalizes `eventCode`
   to trimmed uppercase, and requires `startsAt` to be an ISO timestamp with an
   explicit offset. Prices are nonnegative integers and `capacity` is a positive
   integer, both within PostgreSQL's integer range; non-integer or string values
@@ -109,14 +110,27 @@ the guard can verify that client's host.
   duplicate canonical code, including one still held by an archived event,
   returns `409 EVENT_CODE_IN_USE`; the database unique index decides, so
   simultaneous creates cannot both succeed.
+- **Event metadata** — `POST /api/events` and `PUT /api/events/:id` also accept
+  optional `description` (at most 2000 characters), `coverImageUrl`,
+  `galleryImageUrls` (at most 8 entries, empty by default), and
+  `latitude`/`longitude` (-90 to 90 and -180 to 180). Coordinates must be
+  supplied together. An image URL is either an absolute `http`/`https` URL or a
+  public asset path beginning with `/`; other schemes, embedded credentials,
+  protocol-relative forms, control characters and traversal segments return
+  `400 VALIDATION_ERROR`. On update, omitted metadata keeps its stored value,
+  `null` clears a value or both coordinates together, and `[]` clears the
+  gallery. Every event response includes these fields.
 - `GET /api/events` — requires a session (either role) and returns
   `{ events: [...] }` ordered by `startsAt` ascending then `id` ascending. The
   wrapper leaves room for pagination metadata later. Sold-out events are
   included, and an event at or past its start instant is excluded. Anonymous
   requests return `401 UNAUTHENTICATED`.
 - `PUT /api/events/:id` — admin-only, and replaces only the editable fields
-  (`eventCode`, `name`, `venue`, `category`, `startsAt`, `ticketPriceMinor`).
-  Inventory fields are rejected with `400` and the stored `capacity` and
+  (`eventCode`, `name`, `venue`, `category`, `startsAt`, `ticketPriceMinor`, and
+  the optional metadata). Omitted metadata keeps its stored value; `null`
+  clears `description`, `coverImageUrl`, and both coordinates together, and
+  `[]` clears the gallery. Inventory fields are rejected with `400` and the
+  stored `capacity` and
   `seatsAvailable` are preserved. An event may keep its own code; another
   event's code returns `409 EVENT_CODE_IN_USE`. Missing or archived events
   return `404`, moving a started event's start into the future returns
@@ -151,6 +165,12 @@ the guard can verify that client's host.
   supplied, `from` must be earlier than `to`, and when both price bounds are
   supplied `minPriceMinor` must not exceed `maxPriceMinor`; either violation
   returns `400 VALIDATION_ERROR`. Equal price bounds query an exact price.
+- `GET /api/events/:id` — requires a session (either role) and returns
+  `{ event: { ... } }` for one non-archived event, including the metadata.
+  Unlike listing and search it does not filter on `startsAt`, so a started
+  event stays readable for direct links and history. Missing or archived events
+  return `404`, a malformed id returns `400 VALIDATION_ERROR`, and anonymous
+  requests return `401 UNAUTHENTICATED`.
 - `POST /api/events/:id/book` — any signed-in user. Accepts `{ tickets }` as a
   positive integer (the stored column remains `ticketCount`) and books in one
   `READ COMMITTED` transaction: the event row is locked, re-read, and
@@ -234,6 +254,13 @@ idempotent: an existing admin is left unchanged, while an existing ordinary
 Passwords and hashes are never logged. See `apps/api/.env.example` for the
 variables.
 
+For the Eventra development catalogue, run
+`pnpm --filter @app/api db:seed:events`. It upserts four upcoming events that
+reference the frontend's sample WebP assets (`/catalog/...` and
+`/theatre-gallery/...`) and never changes capacity or availability. The assets
+must exist in `apps/web/public`; this seed is optional and separate from admin
+seeding.
+
 ## Expired session cleanup
 
 Remove expired sessions:
@@ -289,6 +316,12 @@ The Vite dev server proxies `/api` to the API on port `3000`.
 - Lists and search return every matching upcoming event; pagination is not
   implemented.
 - The API has no lint script; root `pnpm lint` currently covers the web app.
+- Event media and location are provider-independent values: the API stores
+  URLs and coordinates but does not upload, inspect, resize or host images,
+  geocode addresses, or verify coordinates against the venue text.
+- Local image paths such as `/catalog/live-concert.webp` are frontend-relative;
+  the API never serves or rewrites them. `http` URLs are accepted, but browsers
+  may block them as mixed content on an HTTPS origin.
 - The React frontend is not implemented yet; `apps/web` renders the scaffold.
 
 ## My AI Usage

@@ -94,6 +94,16 @@
 - [x] Verify type checking and production build
 - [x] Complete API documentation
 
+### 09a. Event Metadata and Detail Lookup — extension beyond the assessment
+> Verified 2026-12-13: additive migrations preserve existing events; metadata validates, preserves and clears explicitly; detail lookup excludes only archived events. 325 API tests pass uncached; typecheck, web lint and build pass.
+
+- [x] Event metadata columns and migrations with length, cardinality, bound and pairing checks
+- [x] Metadata in shared create, update and response contracts, including the URL rule and paired coordinates
+- [x] Metadata preservation and clearing covered by tests
+- [x] `GET /api/events/:id` for non-archived events, past events included
+- [x] Verify with uncached tests, typecheck and build
+- [ ] Event detail and map screens reading the metadata (frontend, still open)
+
 ## Frontend
 
 ### 10. Frontend Foundation
