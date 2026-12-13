@@ -150,13 +150,14 @@
 - [x] Cancellation confirmation
 - [x] Refresh booking and event availability
 
-### 15. Admin Dashboard
+### 15. Admin Dashboard — complete
+> Verified 2026-12-13: `/admin` is admin-only and manages the upcoming catalogue with metrics, search/category filters, create/edit forms for every contract field, capacity on create only, metadata clear/preserve semantics, cover and gallery previews, a dedicated add-seats dialog and an archive confirmation. 223 web tests pass; Playwright verified creation in discovery, metadata edits and clears, duplicate codes, add seats, sold-out/reschedule/archive conflicts, capacity overflow, admin rejection, focus and 1440/390 layouts against the live API. Lint, typecheck and build pass.
 
-- [ ] Event management dashboard
-- [ ] Create and edit events
-- [ ] Add seats
-- [ ] Archive events
-- [ ] Admin access restrictions
+- [x] Event management dashboard
+- [x] Create and edit events
+- [x] Add seats
+- [x] Archive events
+- [x] Admin access restrictions
 
 ### 16. Frontend Verification
 

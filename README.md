@@ -241,8 +241,8 @@ build the contracts package first.
 ## Frontend structure
 
 The React app has the Eventra design system, layout, authentication, event
-discovery, ticket booking and personal booking history, while admin management
-is still a placeholder:
+discovery, ticket booking, personal booking history and the upcoming-event
+admin dashboard:
 
 - `apps/web/src/index.css` owns the Eventra tokens (`@theme`), base typography
   and global focus/motion rules. Use the generated utilities (`bg-ink`,
@@ -253,11 +253,12 @@ is still a placeholder:
 - `apps/web/src/lib/api` is the typed client. It sends the session cookie on
   every call, maps error envelopes to `ApiError`, and parses responses with
   `@app/contracts`.
-- `apps/web/src/app` holds the router, root layout and the admin placeholder.
+- `apps/web/src/app` holds the router and root layout.
   `apps/web/src/features/auth` holds the session provider and route guards,
   `apps/web/src/features/events` holds the homepage, discovery, details,
-  gallery and booking, and `apps/web/src/features/bookings` holds the personal
-  history, filters and cancellation dialog.
+  gallery and booking, `apps/web/src/features/bookings` holds the personal
+  history and cancellation, and `apps/web/src/features/admin` holds the
+  dashboard, event forms and inventory dialogs.
 
 `/login` and `/register` are public. `/bookings` requires a session and
 `/admin` requires the current `ADMIN` role; anonymous visitors are redirected
@@ -274,7 +275,10 @@ receipt shows the server booking reference and amount and links to
 Upcoming, Past and Cancelled views, keeps the stored price and total, and
 allows cancelling only confirmed bookings for events that have not started.
 Cancellation asks for confirmation, releases every ticket in the booking and
-refreshes the list from the server.
+refreshes the list from the server. `/admin` is limited to the `ADMIN` role and
+manages the upcoming catalogue: metrics, search and category filters, create
+and edit forms with metadata and image previews, add seats, and archive
+confirmation, all refreshed from the API after each mutation.
 
 ## Admin seed
 
@@ -362,13 +366,17 @@ The Vite dev server proxies `/api` to the API on port `3000`. Set
   the API never serves or rewrites them. `http` URLs are accepted, but browsers
   may block them as mixed content on an HTTPS origin.
 - The React frontend implements the design system, layout, routing,
-  authentication, event discovery, details, booking, booking history and
-  cancellation; admin management is still a placeholder.
+  authentication, event discovery, details, booking, booking history,
+  cancellation and admin management for upcoming events.
 - Event galleries show only supplied `galleryImageUrls`; category artwork is
   never presented as an organiser's photo. Uploads and interactive maps are not
   implemented, and the detail page does not link to a map.
 - Booking history has no refund, payment, QR code or ticket-download flow. The
   API stores no such data, so the interface does not imply it exists.
+- The admin dashboard reads the upcoming discovery collection because there is
+  no historical or archived event endpoint. Past and archived events cannot be
+  listed, edited or restored here, and the dashboard says so. Its metrics cover
+  upcoming events only, not revenue or bookings.
 - Discovery search returns events, not facets: there are no category counts,
   price histograms or popularity signals, and the homepage never invents
   discounts or ratings.

@@ -241,7 +241,25 @@
   disable the action, and defer the history refresh until the dialog closes so
   the card cannot unmount the explanation. A 401 uses a full document link to
   `/login`. Never add refunds, payments, QR codes or ticket downloads.
-- Admin management, uploads and maps remain later phases.
+- The admin dashboard lives in `apps/web/src/features/admin` and reads the
+  same upcoming `GET /api/events` collection as discovery. Never describe those
+  rows as a complete inventory or derive revenue, booking or historical
+  analytics from them; the page states the upcoming-only limitation. Past and
+  archived events cannot be managed until a dedicated endpoint is approved.
+- Admin forms use the shared create/update schemas. Capacity is editable only
+  on create; edit shows capacity and availability read-only and sends no
+  inventory fields. Metadata is always sent explicitly: blank description or
+  cover becomes `null`, an empty gallery becomes `[]`, and coordinates are
+  both-or-neither. On edit, an unchanged local start must send the stored ISO
+  instant so a metadata-only save cannot trip the reschedule restriction.
+- Inventory changes go through `POST /api/events/:id/add-seats`; archive goes
+  through `DELETE /api/events/:id` after a confirmation that explains discovery
+  removal, code reservation and booking history. Refresh the list from the
+  server after every mutation and surface `EVENT_CODE_IN_USE`,
+  `EVENT_HAS_CONFIRMED_BOOKINGS`, `EVENT_ALREADY_STARTED`,
+  `SEAT_CAPACITY_OVERFLOW`, 401/403, network and validation failures without
+  pretending the local counters changed.
+- Uploads, object storage and maps remain later phases.
 - Additional motion is opt-in only under
   `prefers-reduced-motion: no-preference`, so the global reduced-motion reset
   stays authoritative.
