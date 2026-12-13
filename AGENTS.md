@@ -108,8 +108,9 @@
   given, and `minPriceMinor` must not exceed `maxPriceMinor`; both are Zod
   refinements mapping to `400 VALIDATION_ERROR`. Keep filtering and ordering in
   the repository rather than in the service.
-- `POST /api/events/:id/book` requires any session. Validate `ticketCount` as a
-  positive integer, then use `findLockedActiveEvent`, read `clock_timestamp()`
+- `POST /api/events/:id/book` requires any session and accepts `{ tickets }`
+  (the assessment's name); validate it as a positive integer, store it as
+  `ticketCount`, then use `findLockedActiveEvent`, read `clock_timestamp()`
   after the lock, and treat `startsAt <= now` as closed. Snapshot
   `unitPriceMinor`, compute the total with BigInt, decrement `seatsAvailable`,
   and insert the `CONFIRMED` booking on the same transaction client. Return

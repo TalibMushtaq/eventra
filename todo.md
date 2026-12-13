@@ -64,14 +64,15 @@
 - [x] Support combined filters and stable ordering
 - [x] Verify search behavior and boundary cases
 
-### 07. Booking Engine
+### 07. Booking Engine — complete
+> Verified 2026-12-13: booking uses the assessment's `{ tickets }` payload while storing `ticketCount`, runs one READ COMMITTED transaction under the event row lock with a post-lock database clock, and passes four concurrency races on independent connections. 259 API tests pass uncached; typecheck and build pass.
 
 - [x] Booking database model and constraints
 - [x] Implement ticket booking
 - [x] Validate ticket quantity and availability
 - [x] Implement transactional inventory updates
 - [x] Preserve booking price snapshots
-- [ ] Prevent concurrent overbooking
+- [x] Prevent concurrent overbooking
 - [x] Verify transaction rollback and inventory consistency
 
 ### 08. Booking History and Cancellation

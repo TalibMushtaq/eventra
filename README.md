@@ -151,15 +151,16 @@ the guard can verify that client's host.
   supplied, `from` must be earlier than `to`, and when both price bounds are
   supplied `minPriceMinor` must not exceed `maxPriceMinor`; either violation
   returns `400 VALIDATION_ERROR`. Equal price bounds query an exact price.
-- `POST /api/events/:id/book` — any signed-in user. Accepts `{ ticketCount }`
-  as a positive integer and books in one `READ COMMITTED` transaction: the
-  event row is locked, re-read, and eligibility is decided with PostgreSQL's
-  `clock_timestamp()`. The server derives the buyer, copies the current unit
-  price, snapshots the total, decrements availability, and inserts a
-  `CONFIRMED` booking. Responds `201 { booking }` after commit, with
-  `totalPriceMinor` serialized as a decimal string. Missing or archived events
-  return `404`, started events `409 EVENT_ALREADY_STARTED`, and more tickets
-  than remain `409 INSUFFICIENT_SEATS`; rejections write nothing.
+- `POST /api/events/:id/book` — any signed-in user. Accepts `{ tickets }` as a
+  positive integer (the stored column remains `ticketCount`) and books in one
+  `READ COMMITTED` transaction: the event row is locked, re-read, and
+  eligibility is decided with PostgreSQL's `clock_timestamp()`. The server
+  derives the buyer, copies the current unit price, snapshots the total,
+  decrements availability, and inserts a `CONFIRMED` booking. Responds
+  `201 { booking }` after commit, with `totalPriceMinor` serialized as a
+  decimal string. Missing or archived events return `404`, started events
+  `409 EVENT_ALREADY_STARTED`, and more tickets than remain
+  `409 INSUFFICIENT_SEATS`; rejections write nothing.
 
 Authentication middleware validates the `session` cookie, loads the current
 user role from the database, and attaches `{ userId, role, sessionId }` to
