@@ -47,6 +47,11 @@ describe("GET /api/events", () => {
           ticketPriceMinor: 49950,
           capacity: 10,
           seatsAvailable: 10,
+          description: null,
+          coverImageUrl: null,
+          galleryImageUrls: [],
+          latitude: null,
+          longitude: null,
         },
       ],
     });

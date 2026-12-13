@@ -74,6 +74,12 @@ describe("POST /api/events", () => {
         ticketPriceMinor: 49950,
         capacity: 120,
         seatsAvailable: 120,
+        // The metadata extension is optional, so legacy payloads get these.
+        description: null,
+        coverImageUrl: null,
+        galleryImageUrls: [],
+        latitude: null,
+        longitude: null,
       },
     });
 

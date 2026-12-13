@@ -72,6 +72,11 @@ describe("POST /api/events/:id/add-seats", () => {
         ticketPriceMinor: 49950,
         capacity: 15,
         seatsAvailable: 9,
+        description: null,
+        coverImageUrl: null,
+        galleryImageUrls: [],
+        latitude: null,
+        longitude: null,
       },
     });
 

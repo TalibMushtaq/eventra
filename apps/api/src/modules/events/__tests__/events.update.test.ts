@@ -79,6 +79,11 @@ describe("PUT /api/events/:id", () => {
         ticketPriceMinor: 49950,
         capacity: 50,
         seatsAvailable: 37,
+        description: null,
+        coverImageUrl: null,
+        galleryImageUrls: [],
+        latitude: null,
+        longitude: null,
       },
     });
 
