@@ -60,25 +60,70 @@ export const addSeatsSchema = z.strictObject({
  * Blank form values mean "no filter", which gives search a natural reset
  * without a separate endpoint or a magic sentinel value.
  */
-const optionalFilter = z.preprocess(
-  (value) => {
-    if (typeof value !== "string") {
-      return value;
-    }
+function blankToUndefined(value: unknown): unknown {
+  if (typeof value !== "string") {
+    return value;
+  }
 
-    const trimmed = value.trim();
-    return trimmed === "" ? undefined : trimmed;
-  },
+  const trimmed = value.trim();
+  return trimmed === "" ? undefined : trimmed;
+}
+
+const optionalFilter = z.preprocess(
+  blankToUndefined,
   z.string().min(1).max(200).optional(),
 );
 
-export const searchEventsQuerySchema = z.strictObject({
-  // Name and venue are substrings, category is an exact match; the database
-  // applies each with a case-insensitive comparison.
-  name: optionalFilter,
-  venue: optionalFilter,
-  category: optionalFilter,
-});
+const optionalTimestamp = z.preprocess(
+  blankToUndefined,
+  // An offset keeps the bound absolute; date-only or naive values are refused.
+  z.iso.datetime({ offset: true }).optional(),
+);
+
+const optionalPrice = z.preprocess(
+  blankToUndefined,
+  // Query parameters arrive as strings, so coerce before bounding. Plain body
+  // schemas keep z.number() because JSON already carries numbers.
+  z.coerce.number().int().min(0).max(POSTGRES_INTEGER_MAX).optional(),
+);
+
+export const searchEventsQuerySchema = z
+  .strictObject({
+    // Name and venue are substrings, category is an exact match; the database
+    // applies each with a case-insensitive comparison.
+    name: optionalFilter,
+    venue: optionalFilter,
+    category: optionalFilter,
+    from: optionalTimestamp,
+    to: optionalTimestamp,
+    minPriceMinor: optionalPrice,
+    maxPriceMinor: optionalPrice,
+  })
+  .superRefine((query, context) => {
+    // A half-open window with equal ends can never contain an event, so treat
+    // it as a bad request along with an inverted window.
+    if (query.from && query.to && Date.parse(query.from) >= Date.parse(query.to)) {
+      context.addIssue({
+        code: "custom",
+        path: ["from"],
+        message: "from must be earlier than to",
+      });
+    }
+
+    // Equal price bounds are valid and mean an exact price, so only an
+    // inverted range is rejected.
+    if (
+      query.minPriceMinor !== undefined &&
+      query.maxPriceMinor !== undefined &&
+      query.minPriceMinor > query.maxPriceMinor
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["minPriceMinor"],
+        message: "minPriceMinor must not exceed maxPriceMinor",
+      });
+    }
+  });
 
 export const eventSchema = z.strictObject({
   id: z.uuid(),

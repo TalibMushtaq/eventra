@@ -62,8 +62,17 @@ export function createEventsService(eventsRepository: EventsRepository) {
 
     async searchEvents(filters: SearchEventsQuery): Promise<Event[]> {
       // Search is the upcoming list with optional predicates, so it inherits
-      // the same clock, exclusions, and ordering.
-      return eventsRepository.findUpcomingEvents(new Date(), filters);
+      // the same clock, exclusions, and ordering. Timestamps become absolute
+      // instants here, at the persistence boundary.
+      return eventsRepository.findUpcomingEvents(new Date(), {
+        name: filters.name,
+        venue: filters.venue,
+        category: filters.category,
+        from: filters.from ? new Date(filters.from) : undefined,
+        to: filters.to ? new Date(filters.to) : undefined,
+        minPriceMinor: filters.minPriceMinor,
+        maxPriceMinor: filters.maxPriceMinor,
+      });
     },
 
     async updateEvent(eventId: string, input: UpdateEventInput): Promise<Event> {

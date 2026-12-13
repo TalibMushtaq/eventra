@@ -27,6 +27,10 @@ export interface EventFilters {
   name?: string;
   venue?: string;
   category?: string;
+  from?: Date;
+  to?: Date;
+  minPriceMinor?: number;
+  maxPriceMinor?: number;
 }
 
 /**
@@ -64,12 +68,21 @@ function createEventQueries(db: TransactionClient) {
     },
 
     async findUpcomingEvents(now: Date, filters: EventFilters = {}): Promise<Event[]> {
+      const hasPriceBound =
+        filters.minPriceMinor !== undefined || filters.maxPriceMinor !== undefined;
+
       return db.event.findMany({
         where: {
           // Archived rows are hidden but keep their code for history joins.
           // Availability is intentionally unfiltered: sold-out events still show.
           deletedAt: null,
-          startsAt: { gt: now },
+          // One object so the upcoming rule and the requested window AND
+          // together; Prisma ANDs gt/gte, making the later lower bound win.
+          startsAt: {
+            gt: now,
+            ...(filters.from ? { gte: filters.from } : {}),
+            ...(filters.to ? { lt: filters.to } : {}),
+          },
           // Name and venue are substrings; category must match as a whole.
           ...(filters.name
             ? { name: { contains: filters.name, mode: "insensitive" as const } }
@@ -79,6 +92,20 @@ function createEventQueries(db: TransactionClient) {
             : {}),
           ...(filters.category
             ? { category: { equals: filters.category, mode: "insensitive" as const } }
+            : {}),
+          // Price bounds are inclusive, and zero is a real bound, so compare
+          // against undefined rather than truthiness.
+          ...(hasPriceBound
+            ? {
+                ticketPriceMinor: {
+                  ...(filters.minPriceMinor !== undefined
+                    ? { gte: filters.minPriceMinor }
+                    : {}),
+                  ...(filters.maxPriceMinor !== undefined
+                    ? { lte: filters.maxPriceMinor }
+                    : {}),
+                },
+              }
             : {}),
         },
         // Equal start instants fall back to id so paging and tests are stable.
