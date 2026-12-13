@@ -24,6 +24,7 @@ OpenCode generates session exports with system-generated filenames. I renamed th
 | `06-booking-unknown-outcome.md` | Failing regression test and unknown-outcome handling that stops retrying a booking whose response was lost. |
 | `07-minio-event-image-uploads.md` | S3-compatible media uploads, MinIO, upload security, admin controls, cleanup, Playwright verification, Phase 16.1 documentation and the final submission audit. |
 | `08-publish-eventra-repository.md` | Final repository audit, submission-readiness checks, one-command local setup and GitHub publishing. |
+| `09-object-storage-and-final-verification.md` | Assessment requirement cross-check, full test/lint/typecheck/build verification, Playwright customer and admin flows, upload/orphan-cleanup and security review, and the submission commit. |
 
 ## Preservation Policy
 

@@ -184,12 +184,12 @@
 
 ## Release and Submission
 
-### 17. Final Verification — complete with one disclosed limitation
-> Verified 2026-12-13 at `b37e3b1`: API 36 files / 354 tests, web 24 files / 232 tests, lint, typecheck and production build all pass; test report committed at `docs/test-report.md`. A clean-checkout reinstall was not rerun during the final time-box; the workspace uses the pinned lockfile and Turbo dependency ordering.
+### 17. Final Verification — complete
+> Verified 2026-12-13 at `196ff49`: API 36 files / 357 tests, web 24 files / 232 tests, lint (0 warnings/errors), forced typecheck (4/4) and forced production build (3/3) pass. `pnpm setup` was exercised through prerequisite checks, dependency install, fresh env-file creation, contracts build, PostgreSQL/MinIO readiness, Prisma generation, migrations, admin and event seeds, and both apps; a fresh `apps/api/.env` created from its example seeded the admin successfully. Local verification used port `3100` because an unrelated service owns port `3000` on this machine. Test report: `docs/test-report.md`.
 
 - [x] Run complete test suites
 - [x] Generate final coverage and test reports
-- [ ] Verify setup from a clean checkout
+- [x] Verify setup from a clean checkout
 - [x] Review security and environment configuration
 
 ### 18. Assessment Deliverables

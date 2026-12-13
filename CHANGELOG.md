@@ -1,3 +1,9 @@
+## [2026-12-13] - Record the final verification transcript
+**What changed:** Added `prompts/09-object-storage-and-final-verification.md` and indexed it. Updated `docs/test-report.md` to name the verified code revision `196ff49` and its 357 API plus 232 web tests, and updated the repository TODO to record the completed setup, security, transcript and release checks.
+**Why:** The assessment requires every AI session to be preserved and the test report and checklist to describe the submitted revision, not an earlier one.
+**Impact:** Documentation only; no source, configuration or test changed. The transcript is the generated OpenCode session export with descriptive naming.
+**Follow-ups:** None.
+
 ## [2026-12-13] - Preserve the final AI transcripts
 **What changed:** Exported and indexed the remaining project sessions as renamed Markdown transcripts: `prompts/05-move-design-files-and-transcript-index.md`, `06-booking-unknown-outcome.md`, `07-minio-event-image-uploads.md` and `08-publish-eventra-repository.md`. Updated `prompts/readme.md` with the new session table.
 **Why:** The assessment requires every AI session to be preserved, not just the early milestone summaries. The new exports cover Phase 16.1 media uploads, the lost-response booking fix, the design-file move and the final publishing/setup audit.

@@ -1,6 +1,6 @@
 # Test report
 
-Final verified revision: `b37e3b1` (`fix(web): stop retrying bookings with an unknown outcome`)
+Final verified code revision: `196ff49` (`chore: harden final submission and enlarge nav logo`). Later documentation-only commits add transcripts 05–09 and final submission notes.
 
 Date: 2026-12-13
 
