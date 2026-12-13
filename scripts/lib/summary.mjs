@@ -17,7 +17,9 @@ export function printAppSummary(env) {
 
   console.log("");
   console.log("Eventra URLs");
-  info(`Web:           ${WEB_URL}`);
+  // Vite falls back to the next free port when 5173 is taken, so point the
+  // developer at its own output instead of implying the default is guaranteed.
+  info(`Web:           ${WEB_URL}  (Vite prints the next free port if 5173 is busy)`);
   info(`API:           http://localhost:${apiPort(env)}`);
   info(`MinIO console: ${MINIO_CONSOLE_URL}  (${storageUser} / ${storagePassword})`);
 

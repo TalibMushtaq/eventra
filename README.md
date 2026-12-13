@@ -58,7 +58,8 @@ so discovery and the admin dashboard have something to show immediately.
 
 `pnpm setup` is safe to re-run. It never overwrites existing env files, never
 resets or recreates the `pgdata` and `miniodata` volumes, applies only pending
-migrations, and seeds with upserts. Afterwards, `pnpm dev` starts the whole app
+migrations, and creates only missing seed data; existing sample events keep
+their dates and any edits you made. Afterwards, `pnpm dev` starts the whole app
 and makes sure PostgreSQL and MinIO are running with the bucket present; use it
 for day-to-day development, and `pnpm setup` for a fresh clone.
 
