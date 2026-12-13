@@ -2,7 +2,9 @@ import { createBrowserRouter, type RouteObject } from "react-router-dom";
 import { LoginPage } from "../features/auth/pages/login-page";
 import { RegisterPage } from "../features/auth/pages/register-page";
 import { RequireAdmin, RequireAuth } from "../features/auth/require-auth";
-import { HomePage } from "./pages/home-page";
+import { DiscoveryPage } from "../features/events/pages/discovery-page";
+import { HomePage } from "../features/events/pages/home-page";
+import { EventDetailPlaceholder } from "./pages/event-detail-placeholder";
 import { NotFoundPage } from "./pages/not-found-page";
 import { PlaceholderPage } from "./pages/placeholder-page";
 import { RootLayout } from "./root-layout";
@@ -22,10 +24,17 @@ export const routes: RouteObject[] = [
       {
         path: "events",
         element: (
-          <PlaceholderPage
-            title="Discover events"
-            description="The searchable catalogue lands in the discovery phase. Until then, this screen is just a marker."
-          />
+          <RequireAuth>
+            <DiscoveryPage />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "events/:id",
+        element: (
+          <RequireAuth>
+            <EventDetailPlaceholder />
+          </RequireAuth>
         ),
       },
       {

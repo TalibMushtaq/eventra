@@ -159,3 +159,41 @@
     top: 12px;
   }
 }
+
+/* One editorial entrance sequence and the category marquee. Both are opt-in
+   under no-preference so the reduced-motion reset above stays authoritative. */
+@keyframes eventra-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes eventra-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .eventra-rise {
+    animation: eventra-rise 0.65s ease both;
+  }
+
+  .eventra-rise-delayed {
+    animation: eventra-rise 0.65s 0.12s ease both;
+  }
+
+  .eventra-marquee {
+    animation: eventra-marquee 32s linear infinite;
+  }
+
+  .eventra-marquee:hover,
+  .eventra-marquee[data-paused="true"] {
+    animation-play-state: paused;
+  }
+}

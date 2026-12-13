@@ -26,14 +26,11 @@ describe("routes", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders a labelled placeholder for a not-yet-built section", () => {
+  it("redirects anonymous visitors from protected discovery to sign in", async () => {
     renderAt("/events");
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Discover events" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Coming in a later phase" }),
+      await screen.findByRole("heading", { level: 1, name: "Welcome back." }),
     ).toBeInTheDocument();
   });
 

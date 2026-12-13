@@ -9,6 +9,7 @@ const toneClasses = {
   neutral: "bg-cream text-ink",
   success: "bg-olive text-ink",
   muted: "bg-sand text-muted",
+  warning: "bg-burnt text-paper",
 } as const;
 
 export function Badge({
@@ -16,7 +17,7 @@ export function Badge({
   className,
   ...props
 }: React.ComponentProps<"span"> & {
-  tone?: "neutral" | "success" | "muted";
+  tone?: "neutral" | "success" | "muted" | "warning";
 }): React.JSX.Element {
   return (
     <span
