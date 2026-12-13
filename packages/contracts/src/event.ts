@@ -57,9 +57,9 @@ export const addSeatsSchema = z.strictObject({
 });
 
 export const bookTicketsSchema = z.strictObject({
-  // The actor, price, and status are derived server-side, so they are absent
-  // and strictObject rejects any attempt to supply them.
-  ticketCount: z.number().int().min(1).max(POSTGRES_INTEGER_MAX),
+  // The assessment names this field "tickets"; the stored column remains
+  // ticketCount, and the actor, price, and status stay server-derived.
+  tickets: z.number().int().min(1).max(POSTGRES_INTEGER_MAX),
 });
 
 /**
@@ -155,7 +155,8 @@ export const eventsResponseSchema = z.strictObject({
 export const bookingSchema = z.strictObject({
   id: z.uuid(),
   eventId: z.uuid(),
-  ticketCount: z.number().int().min(1),
+  // Wire name per the assessment; the column stays ticketCount.
+  tickets: z.number().int().min(1),
   unitPriceMinor: z.number().int().min(0),
   // BigInt cannot travel through JSON, so the total is a decimal string.
   totalPriceMinor: z.string().regex(/^\d+$/),

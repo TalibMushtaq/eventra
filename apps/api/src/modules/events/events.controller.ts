@@ -44,7 +44,8 @@ function toPublicBooking(booking: Booking): PublicBooking {
   return {
     id: booking.id,
     eventId: booking.eventId,
-    ticketCount: booking.ticketCount,
+    // The API speaks "tickets"; the column and domain keep ticketCount.
+    tickets: booking.ticketCount,
     unitPriceMinor: booking.unitPriceMinor,
     totalPriceMinor: booking.totalPriceMinor.toString(),
     status: booking.status,
@@ -170,13 +171,13 @@ export function createEventsController(eventsService: EventsService) {
       const auth = assertAuthenticated(request);
 
       const eventId = eventIdSchema.parse(request.params.id);
-      const { ticketCount } = bookTicketsSchema.parse(request.body);
+      const { tickets } = bookTicketsSchema.parse(request.body);
 
       try {
         const booking = await eventsService.bookTickets(
           eventId,
           auth.userId,
-          ticketCount,
+          tickets,
         );
         response.status(201).json({ booking: toPublicBooking(booking) });
       } catch (error) {
