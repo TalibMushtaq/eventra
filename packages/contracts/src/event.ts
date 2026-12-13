@@ -56,6 +56,30 @@ export const addSeatsSchema = z.strictObject({
   seats: z.number().int().min(1).max(POSTGRES_INTEGER_MAX),
 });
 
+/**
+ * Blank form values mean "no filter", which gives search a natural reset
+ * without a separate endpoint or a magic sentinel value.
+ */
+const optionalFilter = z.preprocess(
+  (value) => {
+    if (typeof value !== "string") {
+      return value;
+    }
+
+    const trimmed = value.trim();
+    return trimmed === "" ? undefined : trimmed;
+  },
+  z.string().min(1).max(200).optional(),
+);
+
+export const searchEventsQuerySchema = z.strictObject({
+  // Name and venue are substrings, category is an exact match; the database
+  // applies each with a case-insensitive comparison.
+  name: optionalFilter,
+  venue: optionalFilter,
+  category: optionalFilter,
+});
+
 export const eventSchema = z.strictObject({
   id: z.uuid(),
   eventCode: z.string().min(1),
@@ -80,6 +104,7 @@ export const eventsResponseSchema = z.strictObject({
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 export type AddSeatsInput = z.infer<typeof addSeatsSchema>;
+export type SearchEventsQuery = z.infer<typeof searchEventsQuerySchema>;
 export type PublicEvent = z.infer<typeof eventSchema>;
 export type EventResponse = z.infer<typeof eventResponseSchema>;
 export type EventsResponse = z.infer<typeof eventsResponseSchema>;

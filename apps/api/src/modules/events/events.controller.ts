@@ -1,6 +1,7 @@
 import {
   addSeatsSchema,
   createEventSchema,
+  searchEventsQuerySchema,
   updateEventSchema,
   type PublicEvent,
 } from "@app/contracts";
@@ -88,6 +89,15 @@ export function createEventsController(eventsService: EventsService) {
       assertAuthenticated(request);
 
       const events = await eventsService.listUpcomingEvents();
+
+      response.status(200).json({ events: events.map(toPublicEvent) });
+    },
+
+    async search(request: Request, response: Response): Promise<void> {
+      assertAuthenticated(request);
+
+      const filters = searchEventsQuerySchema.parse(request.query);
+      const events = await eventsService.searchEvents(filters);
 
       response.status(200).json({ events: events.map(toPublicEvent) });
     },

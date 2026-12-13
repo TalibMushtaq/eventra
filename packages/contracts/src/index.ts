@@ -18,11 +18,13 @@ export {
   eventResponseSchema,
   eventSchema,
   eventsResponseSchema,
+  searchEventsQuerySchema,
   updateEventSchema,
   type AddSeatsInput,
   type CreateEventInput,
   type EventResponse,
   type EventsResponse,
   type PublicEvent,
+  type SearchEventsQuery,
   type UpdateEventInput,
 } from "./event.js";

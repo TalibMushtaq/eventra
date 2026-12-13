@@ -1,4 +1,4 @@
-import { POSTGRES_INTEGER_MAX, type CreateEventInput, type UpdateEventInput } from "@app/contracts";
+import { POSTGRES_INTEGER_MAX, type CreateEventInput, type SearchEventsQuery, type UpdateEventInput } from "@app/contracts";
 import type { Event } from "@prisma/client";
 import {
   EventAlreadyStartedError,
@@ -58,6 +58,12 @@ export function createEventsService(eventsRepository: EventsRepository) {
       // single instant; the repository compares with a strict greater-than,
       // so an event at that exact instant counts as started.
       return eventsRepository.findUpcomingEvents(new Date());
+    },
+
+    async searchEvents(filters: SearchEventsQuery): Promise<Event[]> {
+      // Search is the upcoming list with optional predicates, so it inherits
+      // the same clock, exclusions, and ordering.
+      return eventsRepository.findUpcomingEvents(new Date(), filters);
     },
 
     async updateEvent(eventId: string, input: UpdateEventInput): Promise<Event> {

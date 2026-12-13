@@ -23,6 +23,12 @@ export interface UpdateEventData {
   ticketPriceMinor: number;
 }
 
+export interface EventFilters {
+  name?: string;
+  venue?: string;
+  category?: string;
+}
+
 /**
  * The unique index on eventCode is the source of truth for inserts and edits,
  * including codes still held by archived rows.
@@ -57,11 +63,24 @@ function createEventQueries(db: TransactionClient) {
       return db.event.findUnique({ where: { id } });
     },
 
-    async findUpcomingEvents(now: Date): Promise<Event[]> {
+    async findUpcomingEvents(now: Date, filters: EventFilters = {}): Promise<Event[]> {
       return db.event.findMany({
-        // Archived rows are hidden but keep their code for history joins.
-        // Availability is intentionally unfiltered: sold-out events still show.
-        where: { deletedAt: null, startsAt: { gt: now } },
+        where: {
+          // Archived rows are hidden but keep their code for history joins.
+          // Availability is intentionally unfiltered: sold-out events still show.
+          deletedAt: null,
+          startsAt: { gt: now },
+          // Name and venue are substrings; category must match as a whole.
+          ...(filters.name
+            ? { name: { contains: filters.name, mode: "insensitive" as const } }
+            : {}),
+          ...(filters.venue
+            ? { venue: { contains: filters.venue, mode: "insensitive" as const } }
+            : {}),
+          ...(filters.category
+            ? { category: { equals: filters.category, mode: "insensitive" as const } }
+            : {}),
+        },
         // Equal start instants fall back to id so paging and tests are stable.
         orderBy: [{ startsAt: "asc" }, { id: "asc" }],
       });
