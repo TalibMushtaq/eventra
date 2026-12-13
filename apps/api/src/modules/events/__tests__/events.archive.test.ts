@@ -48,7 +48,9 @@ async function seedBooking(
       unitPriceMinor: 1000,
       totalPriceMinor: 1000n,
       status,
-      // The database requires a cancellation timestamp at or after booking.
+      // Cancellation must not predate the booking, and the booking timestamp
+      // defaults to the database clock, so pin both explicitly.
+      bookedAt: new Date(Date.now() - 60_000),
       cancelledAt: status === "CANCELLED" ? new Date() : null,
     },
   });
