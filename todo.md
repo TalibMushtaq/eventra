@@ -125,13 +125,14 @@
 - [x] Session restoration and logout
 - [x] Role-based navigation
 
-### 12. Event Discovery
+### 12. Event Discovery — complete
+> Verified 2026-12-13: public editorial homepage with real covers, ticket stubs and category collage; authenticated bento and spotlight catalogue; `/events` with name, venue, category, inclusive date range and price bounds, URL-persisted and combined. 59 web tests pass; Playwright verified every filter, reload/Back persistence, sold-out, empty, error/Retry, anonymous isolation, keyboard order, reduced motion and 1440/768/390 layouts against the live API. Lint, typecheck and build pass.
 
-- [ ] Upcoming events dashboard
-- [ ] Event details and ticket availability
-- [ ] Search and filtering
-- [ ] URL-synchronized filters
-- [ ] Responsive layout
+- [x] Upcoming events dashboard
+- [x] Event details and ticket availability (card level; detail page in Phase 13)
+- [x] Search and filtering
+- [x] URL-synchronized filters
+- [x] Responsive layout
 
 ### 13. Ticket Booking
 

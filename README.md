@@ -240,25 +240,31 @@ build the contracts package first.
 
 ## Frontend structure
 
-The React app is a Phase 10 foundation, not a finished UI:
+The React app has the Eventra design system, layout, authentication and event
+discovery, while booking and admin management are still placeholders:
 
 - `apps/web/src/index.css` owns the Eventra tokens (`@theme`), base typography
   and global focus/motion rules. Use the generated utilities (`bg-ink`,
   `font-display`, `rounded-card`) instead of raw hex values.
 - `apps/web/src/components/ui` holds the shared primitives: `Button`/
-  `buttonClasses`, `Badge`, `Card`, `Container`, `Logo`, `StatePanel`,
-  `SkipLink` and `SectionHeading`.
+  `buttonClasses`, `Badge`, `Card`, `Container`, `Field`/`Input`, `Logo`,
+  `StatePanel`, `SkipLink` and `SectionHeading`.
 - `apps/web/src/lib/api` is the typed client. It sends the session cookie on
   every call, maps error envelopes to `ApiError`, and parses responses with
   `@app/contracts`.
-- `apps/web/src/app` holds the router, root layout and placeholder pages, and
-  `apps/web/src/features/auth` holds the session provider, route guards, login
-  and registration pages.
+- `apps/web/src/app` holds the router, root layout and Phase 13 placeholder.
+  `apps/web/src/features/auth` holds the session provider and route guards, and
+  `apps/web/src/features/events` holds the homepage, discovery page, event
+  cards and price/date formatting.
 
 `/login` and `/register` are public. `/bookings` requires a session and
 `/admin` requires the current `ADMIN` role; anonymous visitors are redirected
-to sign in and returned to the page they asked for. Discovery, booking and
-admin screens still render placeholders.
+to sign in and returned to the page they asked for. The homepage is public but
+only shows the catalogue to signed-in visitors, and `/events` plus
+`/events/:id` require a session. Discovery filters live in the URL
+(`name`, `venue`, `category`, `from`, `to`, `minPriceMinor`,
+`maxPriceMinor`), combine through the existing search endpoint, and survive
+reload, sharing and browser Back. The full event page is a Phase 13 marker.
 
 ## Admin seed
 
@@ -345,9 +351,15 @@ The Vite dev server proxies `/api` to the API on port `3000`. Set
 - Local image paths such as `/images/catalog/live-concert.webp` are frontend-relative;
   the API never serves or rewrites them. `http` URLs are accepted, but browsers
   may block them as mixed content on an HTTPS origin.
-- The React frontend implements the design system, layout, routing and
-  authentication flows; discovery, booking and admin screens are still
-  placeholders.
+- The React frontend implements the design system, layout, routing,
+  authentication and event discovery; booking, admin management and the event
+  detail page are still placeholders.
+- Discovery search returns events, not facets: there are no category counts,
+  price histograms or popularity signals, and the homepage never invents
+  discounts or ratings.
+- The homepage requests the catalogue only after `/auth/me` resolves to a
+  signed-in user, so anonymous visitors see the editorial shell without any
+  protected event data.
 - A failed session check is treated as signed out. Protected routes redirect to
   sign in, but there is no background refresh if a session expires while an
   already-open page waits for input.

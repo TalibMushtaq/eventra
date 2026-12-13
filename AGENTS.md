@@ -195,6 +195,26 @@
   (`safeRedirect`). Registration does not create a session; it routes to login.
 - Navigation shows the admin link only for the server-returned `ADMIN` role,
   and the server remains the authorization boundary.
+- Event screens live in `apps/web/src/features/events`. `event-format.ts` owns
+  price, date and artwork formatting: prices are integer minor units, uploaded
+  `coverImageUrl` always wins, and category art is only a local fallback for
+  events without a cover, never presented as the organiser's own image.
+- Discovery is session-only because its endpoints are authenticated. The URL
+  is the source of truth for filters (`name`, `venue`, `category`, `from`,
+  `to`, `minPriceMinor`, `maxPriceMinor`); the form only writes the URL on
+  Apply. Calendar `from` maps to local midnight, calendar `to` maps to local
+  midnight of the next day because the API bound is exclusive, and rupee
+  inputs convert to paise. Invalid or inverted ranges stay out of the URL and
+  the request, and are explained on the field.
+- The homepage must not fetch the catalogue for anonymous visitors: it renders
+  the public editorial shell until `/auth/me` reports a session. Never hardcode
+  events, discounts, ratings or popularity. Sold out means
+  `seatsAvailable <= 0`.
+- Event cards and ticket stubs link to `/events/:id`, which remains an honest
+  Phase 13 marker; do not add booking actions before the detail page exists.
+- Additional motion is opt-in only under
+  `prefers-reduced-motion: no-preference`, so the global reduced-motion reset
+  stays authoritative.
 
 ## API errors
 
