@@ -4,6 +4,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../../../app.js";
 import { createPrismaClient, disconnectPrisma, prisma } from "../../../prisma.js";
 import { resetDatabase } from "../../../../tests/database.js";
+import { expectInventoryInvariant } from "../../../../tests/inventory.js";
 import {
   expectIndependentConnections,
   holdEventLock,
@@ -65,26 +66,6 @@ function expectApiError(
 ): void {
   expect(response.status).toBe(status);
   expect(response.body).toEqual({ error: { code, message } });
-}
-
-/**
- * Assert the inventory invariant on the shared client.
- *
- * capacity = seatsAvailable + every confirmed ticket, so a lost restoration or
- * a partially applied transaction shows up regardless of the response.
- */
-async function expectInventoryInvariant(eventId: string) {
-  const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId } });
-  const confirmed = await prisma.booking.aggregate({
-    where: { eventId, status: "CONFIRMED" },
-    _sum: { ticketCount: true },
-  });
-
-  expect(event.capacity).toBe(
-    event.seatsAvailable + (confirmed._sum.ticketCount ?? 0),
-  );
-
-  return event;
 }
 
 /**

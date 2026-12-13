@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../../../app.js";
 import { createPrismaClient, disconnectPrisma, prisma } from "../../../prisma.js";
 import { resetDatabase } from "../../../../tests/database.js";
+import { expectInventoryInvariant } from "../../../../tests/inventory.js";
 import {
   expectIndependentConnections,
   holdEventLock,
@@ -61,26 +62,6 @@ function deleteEvent(
     .delete(`/api/events/${id}`)
     .set("Cookie", `session=${token}`)
     .set("Origin", trustedOrigin);
-}
-
-/**
- * Assert the inventory invariant on the shared client.
- *
- * capacity = seatsAvailable + every confirmed ticket, so a lost update or a
- * partially applied transaction shows up regardless of which response won.
- */
-async function expectInventoryInvariant(eventId: string) {
-  const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId } });
-  const confirmed = await prisma.booking.aggregate({
-    where: { eventId, status: "CONFIRMED" },
-    _sum: { ticketCount: true },
-  });
-
-  expect(event.capacity).toBe(
-    event.seatsAvailable + (confirmed._sum.ticketCount ?? 0),
-  );
-
-  return event;
 }
 
 describe("POST /api/events/:id/book concurrency", () => {
