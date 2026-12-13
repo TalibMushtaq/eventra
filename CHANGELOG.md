@@ -1,3 +1,9 @@
+## [2026-12-13] - Add the third AI transcript
+**What changed:** Added `prompts/03-booking-engine-and-backend-verification.md`, the original OpenCode export spanning the admin seed race fix through the Phase 09 backend audit, and indexed it in `prompts/readme.md`.
+**Why:** `prompts/` is the assessment's chronological record of AI-assisted development, and its index must list every exported session.
+**Impact:** Documentation only. Transcript content is unmodified; no source, configuration, or test changes.
+**Follow-ups:** Export a new transcript at the next major milestone, which is the frontend build.
+
 ## [2026-12-13] - Backend completion audit
 **What changed:** Audited the backend against the assessment with four independent read-only reviews covering endpoints, authentication and security, transactions and concurrency, and contracts and documentation. Fixed two defects with TDD: logout now revokes with `updateMany` so a session removed by the expiry cleanup cannot turn `204` into `404`, and event updates plus seat additions decide "started" with `clock_timestamp()` after the row lock instead of the process clock. Hardened the two add-seats concurrency tests to queue behind the event lock before releasing. Corrected the README database-helper path, documented the missing API lint script, and added a known-limitations section. Verified the migration on a fresh `tickets_verify_*` database (4 tables, 13 checks, partial index), ran a full HTTP smoke test against it, and re-ran the suite uncached, coverage, lint, typecheck and build.
 **Why:** The final backend gate must be evidence-based: every required endpoint exercised, the locking and clock guarantees consistent, and the docs matching the code.

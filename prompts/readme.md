@@ -18,6 +18,7 @@ OpenCode generates session exports with system-generated filenames. I renamed th
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `01-scaffold.md`                              | Initial project scaffolding, workspace setup and technology selection.                                           |
 | `02-backend-foundation-and-authentication.md` | Backend foundation, database setup, authentication, authorization, security, TDD and test directory refactoring. |
+| `03-booking-engine-and-backend-verification.md` | Admin seed race fix, event management and search, booking engine, history, cancellation, concurrency verification and the final backend audit. |
 
 ## Preservation Policy
 
