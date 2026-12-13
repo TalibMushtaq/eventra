@@ -6,7 +6,33 @@ import {
   EventNotFoundError,
   SeatCapacityOverflowError,
 } from "./events.errors.js";
-import type { EventsRepository } from "./events.repository.js";
+import type { EventQueries, EventsRepository } from "./events.repository.js";
+
+/**
+ * Run `work` on an event that exists and is not archived, with its row locked.
+ *
+ * The lock is taken before the read so concurrent mutations queue, and so
+ * future booking transactions contend on the same row.
+ */
+function withLockedEvent<T>(
+  eventsRepository: EventsRepository,
+  eventId: string,
+  work: (event: Event, tx: EventQueries) => Promise<T>,
+): Promise<T> {
+  return eventsRepository.transaction(async (tx) => {
+    await tx.lockEventForUpdate(eventId);
+
+    const event = await tx.findEventById(eventId);
+
+    // Archived rows are treated as gone: their codes stay reserved, but they
+    // are not addressable through the API.
+    if (!event || event.deletedAt !== null) {
+      throw new EventNotFoundError();
+    }
+
+    return work(event, tx);
+  });
+}
 
 export function createEventsService(eventsRepository: EventsRepository) {
   return {
@@ -37,19 +63,7 @@ export function createEventsService(eventsRepository: EventsRepository) {
     async updateEvent(eventId: string, input: UpdateEventInput): Promise<Event> {
       const startsAt = new Date(input.startsAt);
 
-      return eventsRepository.transaction(async (tx) => {
-        // Lock before reading so concurrent mutations queue, and so future
-        // booking transactions contend on the same row.
-        await tx.lockEventForUpdate(eventId);
-
-        const event = await tx.findEventById(eventId);
-
-        // Archived rows are treated as gone: their codes stay reserved, but
-        // they are not editable through the API.
-        if (!event || event.deletedAt !== null) {
-          throw new EventNotFoundError();
-        }
-
+      return withLockedEvent(eventsRepository, eventId, async (event, tx) => {
         const now = Date.now();
         const startsAtChanged = startsAt.getTime() !== event.startsAt.getTime();
 
@@ -81,16 +95,7 @@ export function createEventsService(eventsRepository: EventsRepository) {
     },
 
     async addSeats(eventId: string, seats: number): Promise<Event> {
-      return eventsRepository.transaction(async (tx) => {
-        // Same lock as updates: a concurrent addition or reschedule queues here.
-        await tx.lockEventForUpdate(eventId);
-
-        const event = await tx.findEventById(eventId);
-
-        if (!event || event.deletedAt !== null) {
-          throw new EventNotFoundError();
-        }
-
+      return withLockedEvent(eventsRepository, eventId, async (event, tx) => {
         // Booking is closed once the event starts, so adding seats would only
         // grow counters nobody can spend.
         if (event.startsAt.getTime() <= Date.now()) {
