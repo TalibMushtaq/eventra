@@ -34,6 +34,14 @@ describe("routes", () => {
     ).toBeInTheDocument();
   });
 
+  it("redirects anonymous visitors from an event detail to sign in", async () => {
+    renderAt("/events/00000000-0000-4000-8000-000000000000");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Welcome back." }),
+    ).toBeInTheDocument();
+  });
+
   it("renders the recovery screen for an unknown path", () => {
     renderAt("/no-such-page");
 

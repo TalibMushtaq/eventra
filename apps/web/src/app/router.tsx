@@ -3,8 +3,8 @@ import { LoginPage } from "../features/auth/pages/login-page";
 import { RegisterPage } from "../features/auth/pages/register-page";
 import { RequireAdmin, RequireAuth } from "../features/auth/require-auth";
 import { DiscoveryPage } from "../features/events/pages/discovery-page";
+import { EventDetailPage } from "../features/events/pages/event-detail-page";
 import { HomePage } from "../features/events/pages/home-page";
-import { EventDetailPlaceholder } from "./pages/event-detail-placeholder";
 import { NotFoundPage } from "./pages/not-found-page";
 import { PlaceholderPage } from "./pages/placeholder-page";
 import { RootLayout } from "./root-layout";
@@ -33,7 +33,7 @@ export const routes: RouteObject[] = [
         path: "events/:id",
         element: (
           <RequireAuth>
-            <EventDetailPlaceholder />
+            <EventDetailPage />
           </RequireAuth>
         ),
       },
@@ -43,7 +43,7 @@ export const routes: RouteObject[] = [
           <RequireAuth>
             <PlaceholderPage
               title="Your bookings"
-              description="Ticket history and cancellations arrive with the booking phase. Until then, this screen is just a marker."
+              description="Ticket history and cancellation controls arrive in Phase 14. Confirmed bookings are already recorded and will appear here."
             />
           </RequireAuth>
         ),

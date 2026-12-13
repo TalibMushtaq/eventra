@@ -1,19 +1,32 @@
 import type { PublicEvent } from "@app/contracts";
 
 /**
+ * Exact formatting for integer minor units, including totals larger than
+ * Number.MAX_SAFE_INTEGER, which the API sends as decimal strings.
+ */
+export function formatMinorUnits(value: string | bigint): string {
+  const minor = typeof value === "string" ? BigInt(value) : value;
+  const negative = minor < 0n;
+  const absolute = negative ? -minor : minor;
+  const rupees = absolute / 100n;
+  const paise = absolute % 100n;
+  const grouped = new Intl.NumberFormat("en-IN", {
+    maximumFractionDigits: 0,
+  }).format(rupees);
+  const amount =
+    paise === 0n
+      ? grouped
+      : `${grouped}.${paise.toString().padStart(2, "0")}`;
+
+  return `${negative ? "-" : ""}₹${amount}`;
+}
+
+/**
  * Price is stored in integer minor units. Format it for display without
  * inventing discounts or rounding away real paise.
  */
 export function formatPrice(minorUnits: number): string {
-  const rupees = minorUnits / 100;
-  const hasPaise = minorUnits % 100 !== 0;
-
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    minimumFractionDigits: hasPaise ? 2 : 0,
-    maximumFractionDigits: hasPaise ? 2 : 0,
-  }).format(rupees);
+  return formatMinorUnits(BigInt(minorUnits));
 }
 
 export function formatEventDate(iso: string): string {
