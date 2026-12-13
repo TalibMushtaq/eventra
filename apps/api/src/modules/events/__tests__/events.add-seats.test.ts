@@ -2,6 +2,11 @@ import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../../../app.js";
 import { createPrismaClient, disconnectPrisma, prisma } from "../../../prisma.js";
+import {
+  expectIndependentConnections,
+  holdEventLock,
+  waitForBlockedRequests,
+} from "../../../../tests/concurrency.js";
 import { resetDatabase } from "../../../../tests/database.js";
 import { seedBooking } from "../../../../tests/booking-fixture.js";
 import { seedEvent } from "../../../../tests/event-fixture.js";
@@ -35,21 +40,6 @@ function addSeats(
   }
 
   return agent.send(body as object);
-}
-
-async function expectIndependentConnections(
-  firstDb: ReturnType<typeof createPrismaClient>,
-  secondDb: ReturnType<typeof createPrismaClient>,
-) {
-  const [first] = await firstDb.$queryRaw<Array<{ pid: number }>>`
-    SELECT pg_backend_pid() AS pid
-  `;
-  const [second] = await secondDb.$queryRaw<Array<{ pid: number }>>`
-    SELECT pg_backend_pid() AS pid
-  `;
-
-  // Distinct backend PIDs prove the race does not share one connection.
-  expect(first?.pid).not.toBe(second?.pid);
 }
 
 function expectValidationError(response: { status: number; body: unknown }) {
@@ -270,22 +260,38 @@ describe("POST /api/events/:id/add-seats", () => {
     const event = await seedEvent(future(HOUR_MS), { capacity: 10, seatsAvailable: 10 });
     const firstDb = createPrismaClient();
     const secondDb = createPrismaClient();
+    const holder = createPrismaClient();
 
     try {
       await expectIndependentConnections(firstDb, secondDb);
+      const lock = await holdEventLock(holder, event.id);
 
-      const responses = await Promise.all([
-        addSeats(event.id, { seats: 3 }, token, createApp({ prisma: firstDb })),
-        addSeats(event.id, { seats: 4 }, token, createApp({ prisma: secondDb })),
-      ]);
+      try {
+        const responses = Promise.all([
+          addSeats(event.id, { seats: 3 }, token, createApp({ prisma: firstDb })),
+          addSeats(event.id, { seats: 4 }, token, createApp({ prisma: secondDb })),
+        ]);
 
-      expect(responses.map((response) => response.status)).toEqual([200, 200]);
+        // Prove both additions are queued on the row, then let them run.
+        await waitForBlockedRequests(prisma, lock.holderPid, 2);
+        lock.release();
 
-      const stored = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
-      expect(stored.capacity).toBe(17);
-      expect(stored.seatsAvailable).toBe(17);
+        const settled = await responses;
+        expect(settled.map((response) => response.status)).toEqual([200, 200]);
+
+        const stored = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
+        expect(stored.capacity).toBe(17);
+        expect(stored.seatsAvailable).toBe(17);
+      } finally {
+        lock.release();
+        await lock.transaction.catch(() => undefined);
+      }
     } finally {
-      await Promise.all([firstDb.$disconnect(), secondDb.$disconnect()]);
+      await Promise.all([
+        firstDb.$disconnect(),
+        secondDb.$disconnect(),
+        holder.$disconnect(),
+      ]);
     }
   });
 
@@ -297,29 +303,44 @@ describe("POST /api/events/:id/add-seats", () => {
     });
     const firstDb = createPrismaClient();
     const secondDb = createPrismaClient();
+    const holder = createPrismaClient();
 
     try {
       await expectIndependentConnections(firstDb, secondDb);
+      const lock = await holdEventLock(holder, event.id);
 
-      const responses = await Promise.all([
-        addSeats(event.id, { seats: 4 }, token, createApp({ prisma: firstDb })),
-        addSeats(event.id, { seats: 4 }, token, createApp({ prisma: secondDb })),
-      ]);
+      try {
+        const responses = Promise.all([
+          addSeats(event.id, { seats: 4 }, token, createApp({ prisma: firstDb })),
+          addSeats(event.id, { seats: 4 }, token, createApp({ prisma: secondDb })),
+        ]);
 
-      const statuses = responses
-        .map((response) => response.status)
-        .sort((left, right) => left - right);
-      // Only one addition can fit below the limit; the lock decides which.
-      expect(statuses).toEqual([200, 409]);
+        // Both additions queue on the row; the lock decides which fits.
+        await waitForBlockedRequests(prisma, lock.holderPid, 2);
+        lock.release();
 
-      const conflict = responses.find((response) => response.status === 409);
-      expect(conflict?.body.error.code).toBe("SEAT_CAPACITY_OVERFLOW");
+        const settled = await responses;
+        const statuses = settled
+          .map((response) => response.status)
+          .sort((left, right) => left - right);
+        expect(statuses).toEqual([200, 409]);
 
-      const stored = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
-      expect(stored.capacity).toBe(POSTGRES_INTEGER_MAX - 1);
-      expect(stored.seatsAvailable).toBe(POSTGRES_INTEGER_MAX - 1);
+        const conflict = settled.find((response) => response.status === 409);
+        expect(conflict?.body.error.code).toBe("SEAT_CAPACITY_OVERFLOW");
+
+        const stored = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
+        expect(stored.capacity).toBe(POSTGRES_INTEGER_MAX - 1);
+        expect(stored.seatsAvailable).toBe(POSTGRES_INTEGER_MAX - 1);
+      } finally {
+        lock.release();
+        await lock.transaction.catch(() => undefined);
+      }
     } finally {
-      await Promise.all([firstDb.$disconnect(), secondDb.$disconnect()]);
+      await Promise.all([
+        firstDb.$disconnect(),
+        secondDb.$disconnect(),
+        holder.$disconnect(),
+      ]);
     }
   });
 });

@@ -244,13 +244,16 @@ describe("PUT /api/events/:id", () => {
   it("judges reopening with the database clock", async () => {
     const { token } = await createSessionFixture("ADMIN");
     const event = await seedEvent(future(-HOUR_MS), { eventCode: "DB-CLOCK" });
+    // Compute the new start before mocking, so it cannot collapse onto the
+    // event's existing start instant.
+    const reopenedAt = future(HOUR_MS).toISOString();
     // The app clock is two hours behind; the event has still started in the DB.
     const spy = vi.spyOn(Date, "now").mockReturnValue(Date.now() - 2 * HOUR_MS);
 
     try {
       const response = await putEvent(
         event.id,
-        { ...editable, startsAt: future(HOUR_MS).toISOString() },
+        { ...editable, startsAt: reopenedAt },
         token,
       );
 
