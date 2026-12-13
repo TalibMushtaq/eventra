@@ -4,14 +4,14 @@ import {
   createEventSchema,
   searchEventsQuerySchema,
   updateEventSchema,
-  type PublicBooking,
   type PublicEvent,
 } from "@app/contracts";
-import type { Booking, Event } from "@prisma/client";
+import type { Event } from "@prisma/client";
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { AppError } from "../../errors/app-error.js";
 import type { AuthContext } from "../auth/auth-context.js";
+import { toPublicBooking } from "../bookings/bookings.presenter.js";
 import {
   EventAlreadyStartedError,
   EventCodeInUseError,
@@ -36,20 +36,6 @@ function toPublicEvent(event: Event): PublicEvent {
     ticketPriceMinor: event.ticketPriceMinor,
     capacity: event.capacity,
     seatsAvailable: event.seatsAvailable,
-  };
-}
-
-/** Serialize the stored total as a decimal string; BigInt cannot cross JSON. */
-function toPublicBooking(booking: Booking): PublicBooking {
-  return {
-    id: booking.id,
-    eventId: booking.eventId,
-    // The API speaks "tickets"; the column and domain keep ticketCount.
-    tickets: booking.ticketCount,
-    unitPriceMinor: booking.unitPriceMinor,
-    totalPriceMinor: booking.totalPriceMinor.toString(),
-    status: booking.status,
-    bookedAt: booking.bookedAt.toISOString(),
   };
 }
 
