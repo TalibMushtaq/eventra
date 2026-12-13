@@ -65,8 +65,8 @@
 ## Events
 
 - `POST /api/events`, `PUT /api/events/:id`, `POST /api/events/:id/add-seats`,
-  and `DELETE /api/events/:id` require `ADMIN`; `GET /api/events` requires any
-  session.
+  and `DELETE /api/events/:id` require `ADMIN`; `GET /api/events` and
+  `GET /api/events/search` require any session.
 - `eventCode` is canonicalized to trimmed uppercase in `@app/contracts` and a
   database check enforces the same form. Uniqueness is global, so archived rows
   keep their code reserved. Translate Prisma `P2002` in the repository and
@@ -100,10 +100,14 @@
   `startsAt > now` in the repository, includes sold-out events, and orders by
   `(startsAt, id)` ascending. An event at the request instant counts as started.
 - `GET /api/events/search` reuses `findUpcomingEvents` with optional `name`,
-  `venue`, and `category` filters from `searchEventsQuerySchema`: name and
-  venue are case-insensitive substrings, category is a case-insensitive exact
-  match, filters combine with AND, and blank values mean "no filter". Keep
-  filtering and ordering in the repository rather than in the service.
+  `venue`, `category`, `from`, `to`, `minPriceMinor`, and `maxPriceMinor`
+  filters from `searchEventsQuerySchema`: name and venue are case-insensitive
+  substrings, category is a case-insensitive exact match, `from` and the price
+  bounds are inclusive, `to` is exclusive, filters combine with AND, and blank
+  values mean "no filter". `from` must be earlier than `to` when both are
+  given, and `minPriceMinor` must not exceed `maxPriceMinor`; both are Zod
+  refinements mapping to `400 VALIDATION_ERROR`. Keep filtering and ordering in
+  the repository rather than in the service.
 
 ## API errors
 

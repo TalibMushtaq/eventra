@@ -143,6 +143,14 @@ the guard can verify that client's host.
   Results follow the listing rules — archived and started events excluded,
   sold-out events included, ordered by `startsAt` then `id` — and use the same
   `{ events: [...] }` contract.
+- The same endpoint also accepts `from` and `to` as ISO timestamps with an
+  explicit offset, where `from` is inclusive and `to` is exclusive, plus
+  `minPriceMinor` and `maxPriceMinor` as inclusive non-negative integers capped
+  at PostgreSQL's integer maximum. These combine with AND alongside `name`,
+  `venue`, and `category`; blank values are ignored. When both date bounds are
+  supplied, `from` must be earlier than `to`, and when both price bounds are
+  supplied `minPriceMinor` must not exceed `maxPriceMinor`; either violation
+  returns `400 VALIDATION_ERROR`. Equal price bounds query an exact price.
 
 Authentication middleware validates the `session` cookie, loads the current
 user role from the database, and attaches `{ userId, role, sessionId }` to
@@ -170,8 +178,8 @@ Each implemented `apps/api/src/modules/<module>` separates `routes` (Express
 wiring), `controllers` (validation and HTTP responses), `services` (business
 rules and transaction orchestration), and `repositories` (Prisma queries).
 Layers are plain functions built by small factories, with dependencies passed
-explicitly. Auth, admin event creation, updates, seat additions, archiving, and
-upcoming-event listing are implemented; search and bookings endpoints are
+explicitly. Auth, admin event creation, updates, seat additions, archiving,
+upcoming-event listing, and search are implemented; bookings endpoints are
 route-only placeholders.
 
 ## Shared contracts

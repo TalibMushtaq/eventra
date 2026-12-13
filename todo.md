@@ -56,12 +56,13 @@
 - [x] Enforce inventory and booking constraints
 - [x] Verify authorization and concurrent operations
 
-### 06. Event Search
+### 06. Event Search — complete
+> Verified 2026-12-13: name, venue, category, inclusive `from`, exclusive `to`, and inclusive price bounds combine with AND through one repository query; boundary, invalid-range, offset, blank, exclusion, and ordering cases are covered. 234 API tests pass uncached; `src` statement coverage 86.01%; typecheck and build pass.
 
 - [x] Search by event name, venue and category
-- [ ] Filter by date and price range
+- [x] Filter by date and price range
 - [x] Support combined filters and stable ordering
-- [ ] Verify search behavior and boundary cases
+- [x] Verify search behavior and boundary cases
 
 ### 07. Booking Engine
 
