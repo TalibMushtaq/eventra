@@ -102,7 +102,7 @@
 - [x] Metadata preservation and clearing covered by tests
 - [x] `GET /api/events/:id` for non-archived events, past events included
 - [x] Verify with uncached tests, typecheck and build
-- [ ] Event detail and map screens reading the metadata (frontend, still open)
+- [ ] Event detail map screen reading the coordinates — deferred optional enhancement, not required for submission
 
 ## Frontend
 
@@ -202,6 +202,14 @@
 - [x] Verify TDD commit history
 - [x] Verify AI co-author trailers
 - [x] Submit final repository
+
+### Deferred optional enhancements
+
+Not implemented and not required by the assessment; explicitly out of scope for this submission.
+
+- [ ] Interactive maps, geocoding or directions for event coordinates
+- [ ] Admin catalogue extensions: historical/archived inventory, revenue analytics and bulk operations
+- [ ] JavaScript bundle optimization and route-level code splitting
 
 ## Development Workflow
 

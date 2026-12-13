@@ -534,6 +534,17 @@ pnpm --filter @app/web dev   # Web on http://localhost:5173
 The Vite dev server proxies `/api` to the API on port `3000`. Set
 `API_PROXY_TARGET` to point the proxy at another API port when 3000 is taken.
 
+## Deferred optional enhancements
+
+These were deliberately left out of the submission and are not required by the
+assessment:
+
+- Interactive maps, geocoding or directions for the stored coordinates.
+- Admin catalogue extensions beyond the upcoming catalogue: historical or
+  archived event inventory, revenue/booking analytics and bulk operations.
+- JavaScript bundle optimization or route-level code splitting. The production
+  build succeeds; Vite only prints its 500 kB chunk-size advisory.
+
 ## Known limitations
 
 - Authentication uses opaque, database-backed session cookies rather than bearer

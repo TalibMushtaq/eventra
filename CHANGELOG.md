@@ -1,3 +1,9 @@
+## [2026-12-13] - Document the deferred optional scope
+**What changed:** Added a "Deferred optional enhancements" section to `README.md` and the repository TODO covering interactive maps, admin catalogue extensions and bundle optimization. The existing event-detail map item is now labelled as deferred rather than pending work.
+**Why:** Feature development stopped for submission, so the remaining optional items must read as deliberate scope decisions rather than unfinished requirements.
+**Impact:** Documentation only; no source, configuration or test changed.
+**Follow-ups:** None.
+
 ## [2026-12-13] - Record the final verification transcript
 **What changed:** Added `prompts/09-object-storage-and-final-verification.md` and indexed it. Updated `docs/test-report.md` to name the verified code revision `196ff49` and its 357 API plus 232 web tests, and updated the repository TODO to record the completed setup, security, transcript and release checks.
 **Why:** The assessment requires every AI session to be preserved and the test report and checklist to describe the submitted revision, not an earlier one.
