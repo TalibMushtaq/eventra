@@ -25,6 +25,19 @@ export const EVENT_DESCRIPTION_MAX_LENGTH = 2000;
 export const EVENT_IMAGE_URL_MAX_LENGTH = 2048;
 export const EVENT_GALLERY_MAX_IMAGES = 8;
 
+/**
+ * Upload limits shared by the browser and the API.
+ *
+ * The API enforces the size and signature again on the server; the browser
+ * constants only make the file picker and the error copy agree with it.
+ */
+export const EVENT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+export const EVENT_IMAGE_MIME_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+] as const;
+
 // A local public asset path: one leading slash, no empty or traversal segments.
 const LOCAL_IMAGE_PATH = /^\/[A-Za-z0-9._~\-/]+$/;
 
@@ -286,6 +299,17 @@ export const eventResponseSchema = z.strictObject({
   event: eventSchema,
 });
 
+/**
+ * An upload returns the stable application-relative URL that belongs in
+ * `coverImageUrl` or `galleryImageUrls`. The object key is deliberately not
+ * part of the browser contract: storage layout is an API implementation detail.
+ */
+export const imageUploadResponseSchema = z.strictObject({
+  image: z.strictObject({
+    url: imageUrlSchema,
+  }),
+});
+
 /** Collections are wrapped so pagination metadata can be added later. */
 export const eventsResponseSchema = z.strictObject({
   events: z.array(eventSchema),
@@ -336,3 +360,4 @@ export type SearchEventsQuery = z.infer<typeof searchEventsQuerySchema>;
 export type PublicEvent = z.infer<typeof eventSchema>;
 export type EventResponse = z.infer<typeof eventResponseSchema>;
 export type EventsResponse = z.infer<typeof eventsResponseSchema>;
+export type ImageUploadResponse = z.infer<typeof imageUploadResponseSchema>;

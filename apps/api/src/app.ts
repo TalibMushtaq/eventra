@@ -26,6 +26,11 @@ import { createEventsController } from "./modules/events/events.controller.js";
 import { createEventsRepository } from "./modules/events/events.repository.js";
 import { createEventsRouter } from "./modules/events/events.routes.js";
 import { createEventsService } from "./modules/events/events.service.js";
+import { createMediaController } from "./modules/media/media.controller.js";
+import { createMediaRouter } from "./modules/media/media.routes.js";
+import { createMediaService } from "./modules/media/media.service.js";
+import { createS3Storage } from "./modules/storage/s3-storage.js";
+import type { StorageAdapter } from "./modules/storage/storage.js";
 import { prisma } from "./prisma.js";
 
 export interface AppOptions {
@@ -34,10 +39,25 @@ export interface AppOptions {
    * client so competing requests cannot share a single connection.
    */
   prisma?: PrismaClient;
+  /**
+   * Override object storage in tests. Production leaves this unset and builds
+   * the configured S3-compatible adapter once for the whole app.
+   */
+  storage?: StorageAdapter;
 }
 
 export function createApp(options: AppOptions = {}): Express {
   const db = options.prisma ?? prisma;
+  const storage =
+    options.storage ??
+    createS3Storage({
+      endpoint: env.STORAGE_ENDPOINT,
+      region: env.STORAGE_REGION,
+      bucket: env.STORAGE_BUCKET,
+      accessKeyId: env.STORAGE_ACCESS_KEY_ID,
+      secretAccessKey: env.STORAGE_SECRET_ACCESS_KEY,
+      forcePathStyle: env.STORAGE_FORCE_PATH_STYLE,
+    });
   const app = express();
 
   app.use(createRequestLogger({ enabled: env.NODE_ENV !== "test" }));
@@ -71,6 +91,8 @@ export function createApp(options: AppOptions = {}): Express {
   const bookingsRepository = createBookingsRepository(db);
   const bookingsService = createBookingsService(bookingsRepository);
   const bookingsController = createBookingsController(bookingsService);
+  const mediaService = createMediaService(storage, env.STORAGE_PUBLIC_PATH);
+  const mediaController = createMediaController(mediaService);
   const loginRateLimiter = createLoginRateLimiter({
     limit: env.LOGIN_RATE_LIMIT_MAX,
     windowMs: env.LOGIN_RATE_LIMIT_WINDOW_MS,
@@ -82,6 +104,7 @@ export function createApp(options: AppOptions = {}): Express {
   );
   app.use("/api/events", createEventsRouter(eventsController, authenticationMiddleware));
   app.use("/api/bookings", createBookingsRouter(bookingsController, authenticationMiddleware));
+  app.use("/api/media", createMediaRouter(mediaController, authenticationMiddleware));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

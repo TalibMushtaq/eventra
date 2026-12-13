@@ -19,6 +19,13 @@ describe("loadEnv", () => {
       TRUSTED_ORIGINS: ["http://localhost:5173"],
       LOGIN_RATE_LIMIT_MAX: 5,
       LOGIN_RATE_LIMIT_WINDOW_MS: 900_000,
+      STORAGE_ENDPOINT: "http://localhost:9000",
+      STORAGE_REGION: "us-east-1",
+      STORAGE_BUCKET: "event-media",
+      STORAGE_ACCESS_KEY_ID: "minioadmin",
+      STORAGE_SECRET_ACCESS_KEY: "minioadmin",
+      STORAGE_FORCE_PATH_STYLE: true,
+      STORAGE_PUBLIC_PATH: "/api/media",
     });
   });
 
@@ -52,6 +59,55 @@ describe("loadEnv", () => {
 
   it("requires trusted origins in production", () => {
     expect(() => loadEnv({ ...validEnv, NODE_ENV: "production" })).toThrow(/TRUSTED_ORIGINS/);
+  });
+
+  it("parses the S3-compatible storage configuration", () => {
+    const parsed = loadEnv({
+      ...validEnv,
+      STORAGE_ENDPOINT: "https://storage.example.com",
+      STORAGE_BUCKET: "tickets-media",
+      STORAGE_ACCESS_KEY_ID: "key",
+      STORAGE_SECRET_ACCESS_KEY: "secret",
+      STORAGE_FORCE_PATH_STYLE: "false",
+      STORAGE_PUBLIC_PATH: "/media/",
+    });
+
+    expect(parsed).toMatchObject({
+      STORAGE_ENDPOINT: "https://storage.example.com",
+      STORAGE_BUCKET: "tickets-media",
+      STORAGE_ACCESS_KEY_ID: "key",
+      STORAGE_SECRET_ACCESS_KEY: "secret",
+      STORAGE_FORCE_PATH_STYLE: false,
+      STORAGE_PUBLIC_PATH: "/media/",
+    });
+  });
+
+  it("requires explicit storage settings in production", () => {
+    const production = {
+      ...validEnv,
+      NODE_ENV: "production",
+      TRUSTED_ORIGINS: "https://tickets.example.com",
+    };
+
+    expect(() => loadEnv(production)).toThrow(/STORAGE_ENDPOINT/);
+    expect(() =>
+      loadEnv({
+        ...production,
+        STORAGE_ENDPOINT: "https://storage.example.com",
+      }),
+    ).toThrow(/STORAGE_BUCKET/);
+  });
+
+  it("rejects a storage public path that is not application-relative", () => {
+    expect(() =>
+      loadEnv({ ...validEnv, STORAGE_PUBLIC_PATH: "https://cdn.example.com/media" }),
+    ).toThrow(/STORAGE_PUBLIC_PATH/);
+    expect(() =>
+      loadEnv({ ...validEnv, STORAGE_PUBLIC_PATH: "//cdn.example.com/media" }),
+    ).toThrow(/STORAGE_PUBLIC_PATH/);
+    expect(() =>
+      loadEnv({ ...validEnv, STORAGE_PUBLIC_PATH: "/api/../media" }),
+    ).toThrow(/STORAGE_PUBLIC_PATH/);
   });
 
   it("rejects production Argon2 parameters below the OWASP baseline", () => {

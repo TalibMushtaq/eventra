@@ -32,6 +32,14 @@ export class AppError extends Error {
     return new AppError(415, code, message);
   }
 
+  static payloadTooLarge(code: string, message: string): AppError {
+    return new AppError(413, code, message);
+  }
+
+  static badGateway(code: string, message: string): AppError {
+    return new AppError(502, code, message);
+  }
+
   static tooManyRequests(code: string, message: string): AppError {
     return new AppError(429, code, message);
   }

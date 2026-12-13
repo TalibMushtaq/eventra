@@ -13,6 +13,7 @@ import type {
   CreateEventInput,
   EventResponse,
   EventsResponse,
+  ImageUploadResponse,
   LoginInput,
   MeResponse,
   RegisterInput,
@@ -20,6 +21,7 @@ import type {
   UpdateEventInput,
 } from "@app/contracts";
 import { apiFetch, apiSend } from "./client.ts";
+import { uploadImage, type UploadImageOptions } from "./uploads.ts";
 
 // Search parameters are serialized in this fixed order so retries and tests
 // produce identical URLs regardless of object key order.
@@ -121,5 +123,13 @@ export const api = {
       apiFetch("/bookings/me", parseBookings),
     cancel: (id: string): Promise<BookingResponse> =>
       apiFetch(`${bookingPath(id)}/cancel`, parseBooking, { method: "POST" }),
+  },
+  media: {
+    // The endpoint object is the seam tests can spy on; the XHR stays inside
+    // the upload helper so the rest of the client remains fetch-based.
+    upload: (
+      file: File,
+      options?: UploadImageOptions,
+    ): Promise<ImageUploadResponse> => uploadImage(file, options),
   },
 };

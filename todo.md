@@ -159,6 +159,21 @@
 - [x] Archive events
 - [x] Admin access restrictions
 
+### 16.1 Event Media Uploads — complete (extension)
+> Verified 2026-12-13: MinIO runs in Docker Compose with a persistent `miniodata` volume and an idempotent bucket initializer; a configurable S3-compatible adapter keeps credentials server-side; `POST /api/media` is admin-only with trusted-Origin enforcement and server-side MIME, magic-byte and 5 MB checks for JPEG/PNG/WebP; `GET /api/media/:key` serves immutable public objects; PostgreSQL keeps only `/api/media/...` references in the existing metadata columns. The admin cover/gallery controls upload with progress, previews, removal, duplicate filenames and the eight-image limit while the URL inputs keep working. API tests cover every accepted type, SVG, signature mismatch, oversize, missing file, auth/origin denial, duplicate names, storage failure, reads and cleanup safety. Playwright verified real uploads against the API, PostgreSQL and MinIO, including a storage outage and container restart; existing `/images/...` seed images still load. Lint, typecheck, builds and the full suites pass.
+>
+> Beyond the assessment: this adds two endpoints and object storage without changing booking, inventory or authentication semantics.
+
+- [x] MinIO service, persistent volume, health check and automatic bucket initialization
+- [x] Configurable S3-compatible `StorageAdapter` with server-only credentials
+- [x] Admin-only upload endpoint with authentication, authorization and Origin protection
+- [x] JPEG/PNG/WebP signature, MIME and size validation; SVG and mismatches rejected
+- [x] Unique object keys and application-relative stored URLs
+- [x] Cover and gallery upload controls with progress, previews, removal and errors
+- [x] Existing URL-based image inputs and seed images remain supported
+- [x] Documented orphan cleanup, backup and reset strategy
+- [x] Verified uploads, failures, limits, persistence and clean-up of temporary objects
+
 ### 16. Frontend Verification
 
 - [ ] Component and integration tests

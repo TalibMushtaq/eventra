@@ -3,6 +3,7 @@ import { z } from "zod";
 const POSTGRES_PROTOCOLS = new Set(["postgres:", "postgresql:"]);
 const OWASP_ARGON2_MEMORY_KIB = 19456;
 const OWASP_ARGON2_TIME_COST = 2;
+const PUBLIC_PATH_PATTERN = /^\/(?!\/)[A-Za-z0-9._~/-]*$/;
 
 const envSchema = z
   .object({
@@ -33,6 +34,32 @@ const envSchema = z
       .pipe(z.array(z.url()).min(1)),
     LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(5),
     LOGIN_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).default(900_000),
+    // S3-compatible object storage. The defaults match docker-compose.yml so a
+    // fresh checkout works locally; production must set these explicitly.
+    STORAGE_ENDPOINT: z.url().default("http://localhost:9000"),
+    STORAGE_REGION: z.string().min(1).default("us-east-1"),
+    STORAGE_BUCKET: z.string().min(1).max(63).default("event-media"),
+    STORAGE_ACCESS_KEY_ID: z.string().min(1).default("minioadmin"),
+    STORAGE_SECRET_ACCESS_KEY: z.string().min(1).default("minioadmin"),
+    // MinIO and most local gateways need path-style addressing; AWS S3 and R2
+    // can set this to false to use virtual-hosted buckets.
+    STORAGE_FORCE_PATH_STYLE: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((value) => value === "true"),
+    // The public URL prefix is application-relative so the database never
+    // stores a provider endpoint or a localhost-specific MinIO URL.
+    STORAGE_PUBLIC_PATH: z
+      .string()
+      .regex(PUBLIC_PATH_PATTERN, "must be an application-relative path")
+      .refine(
+        (value) =>
+          !value
+            .split("/")
+            .some((segment) => segment === "." || segment === ".."),
+        "must not contain traversal segments",
+      )
+      .default("/api/media"),
   })
   .superRefine((value, ctx) => {
     // Production must not silently downgrade below the OWASP Argon2id baseline.
@@ -73,10 +100,29 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   }
 
   // Local defaults are fine for development, but production must be explicit.
-  if (parsed.data.NODE_ENV === "production" && !source.TRUSTED_ORIGINS) {
-    throw new Error(
-      "Invalid API environment configuration:\n  - TRUSTED_ORIGINS: must be set in production",
-    );
+  if (parsed.data.NODE_ENV === "production") {
+    if (!source.TRUSTED_ORIGINS) {
+      throw new Error(
+        "Invalid API environment configuration:\n  - TRUSTED_ORIGINS: must be set in production",
+      );
+    }
+
+    // Never let a production deployment silently fall back to the local
+    // minioadmin account or a developer's localhost bucket.
+    const requiredStorageSettings = [
+      "STORAGE_ENDPOINT",
+      "STORAGE_BUCKET",
+      "STORAGE_ACCESS_KEY_ID",
+      "STORAGE_SECRET_ACCESS_KEY",
+    ] as const;
+
+    for (const setting of requiredStorageSettings) {
+      if (!source[setting]) {
+        throw new Error(
+          `Invalid API environment configuration:\n  - ${setting}: must be set in production`,
+        );
+      }
+    }
   }
 
   return parsed.data;

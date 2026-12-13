@@ -108,4 +108,19 @@ describe("app error handling", () => {
       error: { code: "NOT_FOUND", message: "Route not found." },
     });
   });
+
+  it("only allows multipart bodies on the media upload route", async () => {
+    const response = await request(createApp())
+      .post("/api/auth/register")
+      .set("Origin", trustedOrigin)
+      .field("email", "ada@example.com");
+
+    expect(response.status).toBe(415);
+    expect(response.body).toEqual({
+      error: {
+        code: "UNSUPPORTED_MEDIA_TYPE",
+        message: "Mutations must use application/json.",
+      },
+    });
+  });
 });

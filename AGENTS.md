@@ -42,8 +42,8 @@
 
 ## Backend module layout
 
-- Keep the `auth`, `events`, and `bookings` module boundaries under
-  `apps/api/src/modules/`.
+- Keep the `auth`, `events`, `bookings`, `media`, and `storage` module boundaries
+  under `apps/api/src/modules/`.
 - Each implemented module separates `<module>.routes.ts`,
   `<module>.controller.ts`, `<module>.service.ts`, and
   `<module>.repository.ts`. Modules without behavior stay route-only
@@ -138,6 +138,37 @@
   Reject missing or archived (`404`), started (`409 EVENT_ALREADY_STARTED`),
   and insufficient seats (`409 INSUFFICIENT_SEATS`). Never accept the buyer,
   price, or status from the body.
+
+## Media uploads
+
+- `POST /api/media` is admin-only and accepts one multipart file in the `file`
+  field. Authentication and `Origin` validation run before Multer buffers the
+  body. `GET /api/media/:key` serves the stored object and is intentionally
+  public because the opaque key is the stable event-media reference.
+- Only JPEG, PNG, and WebP are accepted. Validate the declared MIME type and the
+  file signature (magic bytes); reject SVG, other formats, and a signature that
+  disagrees with the declared type. Enforce the shared 5 MB limit. Never trust
+  the filename or extension for either validation or the stored key.
+- Object keys are `event-<uuid>.<jpg|png|webp>`, generated server-side, so
+  repeated filenames never collide and cleanup can ignore other tenants in a
+  shared bucket. Store the object in the configured S3-compatible bucket and
+  return the application-relative `/api/media/<key>` URL. Never store
+  a MinIO endpoint, bucket URL, access key, or localhost-specific host in
+  PostgreSQL; reuse `coverImageUrl` and `galleryImageUrls` instead of adding a
+  media table.
+- All provider access goes through `StorageAdapter` in
+  `apps/api/src/modules/storage`. Only the S3 adapter imports the AWS SDK.
+  `STORAGE_ENDPOINT`, region, bucket, credentials, path-style and public-path
+  settings select MinIO, S3, R2 or another compatible provider. Production must
+  set explicit storage settings; do not fall back to `minioadmin`.
+- Storage failures become `502 STORAGE_UNAVAILABLE` with a generic message.
+  Never return provider hosts, credentials, or driver errors.
+- Orphan cleanup is the `db:cleanup:uploads` command. Read every event (archived
+  rows included), keep every referenced cover and gallery key, ignore objects
+  outside the upload key pattern, and delete only unreferenced uploads older than
+  the 24-hour grace window. Never delete on event edit or image removal because
+  another event may share the key and an in-progress form may not have saved.
+  Do not add an in-process cleanup worker or scheduler.
 
 ## Bookings
 
@@ -259,7 +290,17 @@
   `EVENT_HAS_CONFIRMED_BOOKINGS`, `EVENT_ALREADY_STARTED`,
   `SEAT_CAPACITY_OVERFLOW`, 401/403, network and validation failures without
   pretending the local counters changed.
-- Uploads, object storage and maps remain later phases.
+- Admin cover and gallery controls keep the existing URL inputs and add upload
+  buttons from `apps/web/src/features/admin/components/image-upload-button.tsx`.
+  Uploads use the XHR progress path in `lib/api/uploads.ts`, show progress, set
+  the returned `/api/media/...` URL, allow removal and respect the eight-image
+  gallery limit. Keep the server authoritative for type and size; map
+  `FILE_TOO_LARGE`, `UNSUPPORTED_FILE_TYPE`, `INVALID_FILE_TYPE`, 401, 403,
+  network and `STORAGE_UNAVAILABLE` to specific copy. Block saving and closing
+  while an upload is in flight, and never set `Content-Type` on the multipart
+  request.
+- Interactive maps remain a later phase. Do not add image resizing,
+  thumbnails, CDN rewriting, virus scanning or metadata stripping here.
 - Additional motion is opt-in only under
   `prefers-reduced-motion: no-preference`, so the global reduced-motion reset
   stays authoritative.
@@ -267,9 +308,10 @@
 ## API errors
 
 - All HTTP errors use `{ error: { code, message } }`.
-- Throw `AppError` for expected failures at 400, 401, 403, 404, or 409; the
-  central error handler maps it. Oversized JSON bodies map to
-  `413 PAYLOAD_TOO_LARGE`.
+- Throw `AppError` for expected failures at 400, 401, 403, 404, 409, 413, 415,
+  or 502; the central error handler maps it. Oversized JSON bodies map to
+  `413 PAYLOAD_TOO_LARGE`, oversized image uploads to `413 FILE_TOO_LARGE`, and
+  storage failures to `502 STORAGE_UNAVAILABLE`.
 - Zod validation and Prisma constraint errors are mapped centrally.
 - Unexpected failures return a sanitized 500 and log only a generic marker,
   without driver, query, or secret details. Prisma error-level logging is
@@ -283,10 +325,16 @@
   `403 UNTRUSTED_ORIGIN`. Unauthenticated mutations and GET requests are
   unaffected by the missing-Origin rule. Credentialed CORS remains restricted
   to `TRUSTED_ORIGINS`.
-- Mutation bodies must use `application/json`; other media types return `415`.
+- Mutation bodies must use `application/json`; the only exception is
+  `POST /api/media`, which accepts `multipart/form-data`. Other media types
+  return `415`.
 - Request logs contain only method, path, status, and duration. Never log
-  bodies, passwords, cookies, authorization headers, or session tokens.
-- Production must set `TRUSTED_ORIGINS` explicitly.
+  bodies, passwords, cookies, authorization headers, session tokens, storage
+  credentials, object keys or provider error details.
+- Production must set `TRUSTED_ORIGINS` explicitly, and must set
+  `STORAGE_ENDPOINT`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY_ID` and
+  `STORAGE_SECRET_ACCESS_KEY` explicitly rather than using local MinIO defaults.
+  Use HTTPS for a remote storage endpoint.
 
 ## Test layout
 
@@ -295,6 +343,8 @@
 - Cross-feature integration tests, shared fixtures, helpers, and test setup
   live under `apps/api/tests/`.
 - `apps/api/tests/database.ts` is the shared test-database cleanup guard/helper.
+- `apps/api/tests/storage-fixture.ts` is the in-memory `StorageAdapter` used by
+  media route tests; the suite never writes to the MinIO bucket.
 - Tests run serially (`fileParallelism: false`) and without caching
   (`cache: false`).
 - `tsconfig.test.json` type-checks `src` and `tests`; `tsconfig.build.json`
@@ -313,3 +363,20 @@
 - `ARGON2_MEMORY_KIB`, `ARGON2_TIME_COST`, and `ARGON2_PARALLELISM` are validated
   at startup.
 - Production rejects values below the OWASP baseline of 19 MiB and 2 iterations.
+
+## Object storage configuration
+
+- `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET`,
+  `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY`,
+  `STORAGE_FORCE_PATH_STYLE`, and `STORAGE_PUBLIC_PATH` are parsed and validated
+  with the rest of the API environment.
+- Local defaults match `docker-compose.yml` (`http://localhost:9000`,
+  `event-media`, `minioadmin`). Production must provide endpoint, bucket and
+  credentials explicitly; do not ship the local account.
+- `docker-compose.yml` uses Chainguard's maintained MinIO build because the
+  upstream `minio/minio` and `minio/mc` Docker repositories were withdrawn in
+  2026. Keep the image pinned by digest and keep the bucket private; browsers
+  read through `GET /api/media/:key`.
+- The `pgdata` and `miniodata` named volumes are both part of a backup. Resetting
+  only one leaves rows pointing at missing objects or objects no event can
+  reach.

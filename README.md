@@ -7,6 +7,7 @@ Full-stack event ticket booking system, built test-first.
 - **Monorepo:** pnpm workspaces + Turborepo
 - **API:** Node, TypeScript, Express, Prisma, PostgreSQL
 - **Web:** React, TypeScript, Vite, Tailwind CSS
+- **Storage:** MinIO locally through an S3-compatible adapter
 - **Testing:** Vitest, Supertest, React Testing Library
 
 ## Layout
@@ -15,6 +16,7 @@ Full-stack event ticket booking system, built test-first.
 apps/api            Express API (@app/api)
 apps/web            React frontend (@app/web)
 packages/contracts  Shared browser-safe Zod contracts (@app/contracts)
+docker/             PostgreSQL test-database bootstrap
 prompts/            Raw AI chat exports
 ```
 
@@ -22,22 +24,27 @@ prompts/            Raw AI chat exports
 
 - Node.js `26.2.0` (see `.nvmrc`)
 - pnpm `11.29.1` (pinned in `package.json`)
-- Docker (for PostgreSQL)
+- Docker (PostgreSQL and MinIO)
 
 ## Getting started
 
 ```bash
 pnpm install
 
-# Start PostgreSQL (host port 5433)
+# Start PostgreSQL (host port 5433) and MinIO (API 9000, console 9001)
 docker compose up -d
 
-# Create the dev and test databases (first start only)
-# docker/init-test-db.sql creates tickets_test automatically.
+# The minio-init service creates the event-media bucket automatically.
 ```
 
-The API reads `DATABASE_URL` from `apps/api/.env` (dev) and
-`apps/api/.env.test` (tests). Copy the examples if you need to recreate them:
+The development MinIO credentials default to `minioadmin` / `minioadmin` and the
+console is at <http://localhost:9001>. They are local-only defaults; override
+`MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` and `MINIO_BUCKET` in the shell or a
+root `.env` file if you need different values.
+
+The API reads `DATABASE_URL`, the session settings and the storage settings from
+`apps/api/.env` (dev) and `apps/api/.env.test` (tests). Copy the examples if you
+need to recreate them:
 
 ```bash
 cp apps/api/.env.example apps/api/.env
@@ -45,10 +52,12 @@ cp apps/api/.env.test.example apps/api/.env.test
 ```
 
 The API validates `NODE_ENV`, `PORT`, `DATABASE_URL`, `TRUSTED_ORIGINS`, the
-login rate-limit settings, and the Argon2id cost parameters at startup and
-refuses to boot if they are invalid. `.env.test` uses deliberately cheap
-Argon2id values; production must stay at or above the OWASP baseline and must
-set `TRUSTED_ORIGINS` explicitly.
+login rate-limit settings, the Argon2id cost parameters and the S3-compatible
+storage settings at startup and refuses to boot if they are invalid.
+`.env.test` uses deliberately cheap Argon2id values; production must stay at or
+above the OWASP baseline, set `TRUSTED_ORIGINS` explicitly, and provide explicit
+storage endpoint, bucket and credentials instead of the local `minioadmin`
+defaults.
 
 ## Database
 
@@ -75,6 +84,76 @@ All destructive test cleanup must go through `resetDatabase()` in
 client's datasource host is local, and the live connection reports
 `tickets_test`. Cleanup clients must be created with `createPrismaClient()` so
 the guard can verify that client's host.
+
+## Object storage
+
+Images are uploaded and read through the API; PostgreSQL stores only their
+application-relative references (`/api/media/event-<uuid>.<ext>`), never a MinIO
+host, bucket URL or credential. The named `miniodata` volume keeps objects
+across container recreation.
+
+MinIO's own Docker Hub and Quay images were withdrawn in 2026, so
+`docker-compose.yml` uses the maintained Chainguard distribution of the same
+MinIO server and `mc` client, pinned by digest. It pulls anonymously and needs
+no account. The `minio-init` service waits for the health check, creates the
+bucket idempotently and leaves it private; browsers read objects through
+`GET /api/media/:key`.
+
+Storage configuration in `apps/api/.env`:
+
+| Variable | Local default | Purpose |
+| --- | --- | --- |
+| `STORAGE_ENDPOINT` | `http://localhost:9000` | S3-compatible API endpoint |
+| `STORAGE_REGION` | `us-east-1` | Signing region (MinIO ignores it, AWS/R2 use it) |
+| `STORAGE_BUCKET` | `event-media` | Bucket created by `minio-init` |
+| `STORAGE_ACCESS_KEY_ID` | `minioadmin` | Server-side access key |
+| `STORAGE_SECRET_ACCESS_KEY` | `minioadmin` | Server-side secret |
+| `STORAGE_FORCE_PATH_STYLE` | `true` | Path-style URLs for MinIO; set `false` for virtual-hosted S3/R2 |
+| `STORAGE_PUBLIC_PATH` | `/api/media` | Application-relative prefix stored in event rows |
+
+To move to AWS S3, Cloudflare R2 or another provider, change these values and
+the endpoint/credentials; no application code changes. Production must set the
+endpoint, bucket and both credentials explicitly.
+
+### Persistence, backup and reset
+
+- **Backup:** stop writes or accept a consistent-enough local copy, then back up
+  both volumes. For PostgreSQL use `pg_dump`; for objects use `mc mirror` from
+  the MinIO container (or a host `mc` with the same endpoint and credentials)
+  to a backup directory. A database-only backup is incomplete because the rows
+  contain media URLs whose bytes live in the bucket.
+- **Restore:** restore the database dump first, then mirror the object backup
+  back into the same bucket. Keys are immutable and unique, so restored objects
+  keep their stored URLs.
+- **Reset:** `docker compose down -v` removes `pgdata` and `miniodata` together.
+  That is destructive; run migrations and the seed again afterwards. To reset
+  only media, stop the stack, remove the `miniodata` volume, and recreate the
+  bucket with `docker compose up -d`.
+
+Uploaded objects are never deleted when an event is edited, because another
+event may reference the same key and an in-progress form may not have saved yet.
+Run the orphan cleanup explicitly or from a scheduler:
+
+```bash
+pnpm --filter @app/api db:cleanup:uploads
+```
+
+The command reads every event (archived rows included), keeps every cover and
+gallery key still referenced anywhere, ignores objects that do not match this
+application's upload key shape, and only deletes unreferenced uploads older than
+24 hours. The grace window protects an upload that an admin has not saved yet.
+It logs counts only and exits nonzero if the bucket or database cannot be read.
+No background worker is included, matching the expired-session cleanup.
+
+Upload from the browser through the admin form, or exercise the endpoint
+directly with a signed-in admin cookie:
+
+```bash
+curl -b cookies.txt -H 'Origin: http://localhost:5173' \
+  -F 'file=@cover.png;type=image/png' \
+  http://localhost:3000/api/media
+# {"image":{"url":"/api/media/<key>.png"}}
+```
 
 ## API
 
@@ -171,6 +250,23 @@ the guard can verify that client's host.
   event stays readable for direct links and history. Missing or archived events
   return `404`, a malformed id returns `400 VALIDATION_ERROR`, and anonymous
   requests return `401 UNAUTHENTICATED`.
+- `POST /api/media` — admin-only image upload. The multipart body uses the
+  `file` field, must carry a trusted `Origin` when the session cookie is
+  present, and accepts JPEG, PNG or WebP up to 5 MB. The server checks the
+  declared MIME type and the file's magic bytes, rejects SVG and mismatched
+  content, and stores the object under a fresh UUID key. It responds `201`
+  with `{ image: { url } }`, where `url` is the application-relative
+  `/api/media/<key>` reference to put in `coverImageUrl` or
+  `galleryImageUrls`. Errors are `401`/`403` for access, `413 FILE_TOO_LARGE`,
+  `415 UNSUPPORTED_FILE_TYPE`, `400 INVALID_FILE_TYPE`, and
+  `502 STORAGE_UNAVAILABLE`; provider details are never returned.
+- `GET /api/media/:key` — serves an uploaded object by its opaque key. The
+  route is public because the URL is the stable event-media reference and
+  contains no credentials; the bucket itself remains private. It returns the
+  stored content type, a long-lived immutable cache header, `404` for a missing
+  object, `400` for a malformed key, and `502` when storage is unreachable.
+  Existing `/images/...` and absolute `https://` metadata URLs keep working
+  unchanged.
 - `POST /api/events/:id/book` — any signed-in user. Accepts `{ tickets }` as a
   positive integer (the stored column remains `ticketCount`) and books in one
   `READ COMMITTED` transaction: the event row is locked, re-read, and
@@ -224,8 +320,10 @@ wiring), `controllers` (validation and HTTP responses), `services` (business
 rules and transaction orchestration), and `repositories` (Prisma queries).
 Layers are plain functions built by small factories, with dependencies passed
 explicitly. Auth, admin event creation, updates, seat additions, archiving,
-upcoming-event listing, search, ticket booking, personal booking history, and
-cancellation are implemented.
+upcoming-event listing, search, ticket booking, personal booking history,
+cancellation, and image media are implemented. Storage lives behind
+`modules/storage`'s `StorageAdapter`; only `s3-storage.ts` imports the AWS SDK,
+so MinIO locally and S3/R2 later use the same byte-level behavior.
 
 ## Shared contracts
 
@@ -278,7 +376,11 @@ Cancellation asks for confirmation, releases every ticket in the booking and
 refreshes the list from the server. `/admin` is limited to the `ADMIN` role and
 manages the upcoming catalogue: metrics, search and category filters, create
 and edit forms with metadata and image previews, add seats, and archive
-confirmation, all refreshed from the API after each mutation.
+confirmation, all refreshed from the API after each mutation. The cover and
+gallery controls accept either uploaded files or the existing URL inputs; an
+upload shows progress, appends the returned `/api/media/...` URL, supports
+removal, and reports unsupported, oversized, session, network and storage
+failures without discarding the rest of the form.
 
 ## Admin seed
 
@@ -332,6 +434,7 @@ pnpm test            # run all test suites
 pnpm test:coverage   # run all test suites with coverage
 pnpm lint            # lint the web app (the API has no lint script yet)
 pnpm typecheck       # type-check all apps
+pnpm --filter @app/api db:cleanup:uploads   # remove old unreferenced uploads
 ```
 
 ## Development servers
@@ -359,17 +462,23 @@ The Vite dev server proxies `/api` to the API on port `3000`. Set
 - Lists and search return every matching upcoming event; pagination is not
   implemented.
 - The API has no lint script; root `pnpm lint` currently covers the web app.
-- Event media and location are provider-independent values: the API stores
-  URLs and coordinates but does not upload, inspect, resize or host images,
-  geocode addresses, or verify coordinates against the venue text.
-- Local image paths such as `/images/catalog/live-concert.webp` are frontend-relative;
-  the API never serves or rewrites them. `http` URLs are accepted, but browsers
-  may block them as mixed content on an HTTPS origin.
-- The React frontend implements the design system, layout, routing,
-  authentication, event discovery, details, booking, booking history,
-  cancellation and admin management for upcoming events.
+- Event media and location are mixed: admins may upload JPEG, PNG or WebP
+  images up to 5 MB or keep using `/images/...` and absolute `https://` URLs,
+  while coordinates remain numbers the API does not geocode or verify. Uploaded
+  binaries are not resized, stripped of metadata, virus-scanned or converted;
+  there are no thumbnails or CDN. The API stores only application-relative
+  `/api/media/...` references.
+- `GET /api/media/:key` is public and cacheable because the opaque key is the
+  stable reference and the bucket stays private; media access is not
+  session-gated. Keys are not enumerable through the API.
+- Local image paths such as `/images/catalog/live-concert.webp` are still
+  frontend-relative and continue to work; the API serves only uploaded
+  `/api/media/...` objects.
+- Orphan cleanup is a command, not a background worker. It keeps every
+  referenced key and every upload younger than 24 hours; schedule
+  `db:cleanup:uploads` externally if objects should be reclaimed automatically.
 - Event galleries show only supplied `galleryImageUrls`; category artwork is
-  never presented as an organiser's photo. Uploads and interactive maps are not
+  never presented as an organiser's photo. Interactive maps are not
   implemented, and the detail page does not link to a map.
 - Booking history has no refund, payment, QR code or ticket-download flow. The
   API stores no such data, so the interface does not imply it exists.

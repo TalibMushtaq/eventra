@@ -19,6 +19,7 @@ import {
   rupeesToMinor,
   toLocalDateTimeInput,
 } from "../event-form-utils";
+import { ImageUploadButton } from "./image-upload-button";
 
 /**
  * Create and edit dialogs for the admin event dashboard.
@@ -310,6 +311,9 @@ function EventForm({
   const [pending, setPending] = useState(false);
   const [galleryDraft, setGalleryDraft] = useState("");
   const [coverFailed, setCoverFailed] = useState(false);
+  // Uploads are owned by their controls but the dialog must not save or close
+  // while bytes are still travelling and the URL has not landed in the form.
+  const [uploadingCount, setUploadingCount] = useState(0);
 
   const isEdit = event !== null;
   const title = isEdit ? "Edit event" : "Create event";
@@ -379,8 +383,9 @@ function EventForm({
 
   function requestClose(): void {
     // The save must stay able to report its outcome, so close requests are
-    // ignored until the in-flight request settles.
-    if (inFlight.current) {
+    // ignored until the in-flight request settles. An upload is part of the
+    // same unsaved edit and must not be abandoned mid-flight either.
+    if (inFlight.current || uploadingCount > 0) {
       return;
     }
 
@@ -471,6 +476,34 @@ function EventForm({
     clearFieldError("galleryImageUrls");
   }
 
+  function trackUpload(uploading: boolean): void {
+    setUploadingCount((current) =>
+      uploading ? current + 1 : Math.max(0, current - 1),
+    );
+  }
+
+  function acceptCoverUpload(url: string): void {
+    setCoverFailed(false);
+    setText("coverImageUrl", url);
+    clearFieldError("coverImageUrl");
+  }
+
+  function acceptGalleryUpload(url: string): void {
+    setForm((current) => {
+      // The control is hidden at the limit, but a batch that arrives while the
+      // form is re-rendering must not create a ninth gallery entry.
+      if (current.galleryImageUrls.length >= EVENT_GALLERY_MAX_IMAGES) {
+        return current;
+      }
+
+      return {
+        ...current,
+        galleryImageUrls: [...current.galleryImageUrls, url],
+      };
+    });
+    clearFieldError("galleryImageUrls");
+  }
+
   function rejectIssues(
     issues: ReadonlyArray<{ path: readonly PropertyKey[]; message: string }>,
   ): void {
@@ -484,6 +517,11 @@ function EventForm({
 
   async function submit(): Promise<void> {
     if (inFlight.current) {
+      return;
+    }
+
+    if (uploadingCount > 0) {
+      setFeedback({ message: "Wait for the image upload to finish." });
       return;
     }
 
@@ -689,7 +727,7 @@ function EventForm({
         ref={dialogRef}
         aria-labelledby={open ? titleId : undefined}
         aria-describedby={open ? dialogDescriptionId : undefined}
-        aria-busy={pending}
+        aria-busy={pending || uploadingCount > 0}
         onCancel={(cancelEvent) => {
           // Own the close path so React state, not the browser default,
           // decides whether the dialog disappears.
@@ -1010,7 +1048,7 @@ function EventForm({
               <Field
                 id={fieldId("coverImageUrl")}
                 label="Cover image URL"
-                hint="Use a local path such as /images/cover.webp or a full https:// URL."
+                hint="Upload a JPEG, PNG or WebP (max 5 MB), or use a local /path or full https:// URL."
                 error={fieldErrors.coverImageUrl}
                 className="sm:col-span-2"
               >
@@ -1043,13 +1081,35 @@ function EventForm({
                     Preview unavailable for this URL.
                   </p>
                 )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <ImageUploadButton
+                    label="Upload cover"
+                    inputLabel="Choose cover image"
+                    disabled={pending}
+                    onUploaded={acceptCoverUpload}
+                    onUploadingChange={trackUpload}
+                  />
+                  {coverUrl === "" ? null : (
+                    <Button
+                      variant="ghost"
+                      disabled={pending}
+                      onClick={() => {
+                        setCoverFailed(false);
+                        setText("coverImageUrl", "");
+                      }}
+                    >
+                      Clear cover
+                    </Button>
+                  )}
+                </div>
               </Field>
 
               <div className="grid gap-2 sm:col-span-2">
                 <p className="text-[13px] font-bold text-ink">Gallery images</p>
                 <p className="text-[12px] text-muted">
-                  Up to {EVENT_GALLERY_MAX_IMAGES} images. Use /images/... or
-                  https:// URLs, shown only when supplied here.
+                  Up to {EVENT_GALLERY_MAX_IMAGES} images. Upload JPEG, PNG or
+                  WebP files (max 5 MB each) or use /images/... and https://
+                  URLs. Only images supplied here are shown.
                 </p>
 
                 {form.galleryImageUrls.length === 0 ? (
@@ -1085,46 +1145,57 @@ function EventForm({
                     Maximum of {EVENT_GALLERY_MAX_IMAGES} images reached.
                   </p>
                 ) : (
-                  <div className="flex flex-wrap items-end gap-2">
-                    <Field
-                      id={fieldId("galleryDraft")}
-                      label="Gallery image URL"
-                      error={fieldErrors.galleryImageUrls}
-                      className="min-w-[min(100%,280px)] flex-1"
-                    >
-                      <Input
+                  <>
+                    <div className="flex flex-wrap items-end gap-2">
+                      <Field
                         id={fieldId("galleryDraft")}
-                        name="galleryDraft"
-                        value={galleryDraft}
-                        placeholder="/images/galleries/theatre/one.webp"
-                        invalid={Boolean(fieldErrors.galleryImageUrls)}
-                        aria-describedby={
-                          fieldErrors.galleryImageUrls
-                            ? `${fieldId("galleryDraft")}-error`
-                            : undefined
-                        }
-                        onChange={(changeEvent) => {
-                          setGalleryDraft(changeEvent.target.value);
-                          clearFieldError("galleryImageUrls");
-                        }}
-                        onKeyDown={(keyEvent) => {
-                          if (keyEvent.key === "Enter") {
-                            // Enter belongs to "Add image", never to the
-                            // dialog's submit action.
-                            keyEvent.preventDefault();
-                            addGalleryImage();
+                        label="Gallery image URL"
+                        error={fieldErrors.galleryImageUrls}
+                        className="min-w-[min(100%,280px)] flex-1"
+                      >
+                        <Input
+                          id={fieldId("galleryDraft")}
+                          name="galleryDraft"
+                          value={galleryDraft}
+                          placeholder="/images/galleries/theatre/one.webp"
+                          invalid={Boolean(fieldErrors.galleryImageUrls)}
+                          aria-describedby={
+                            fieldErrors.galleryImageUrls
+                              ? `${fieldId("galleryDraft")}-error`
+                              : undefined
                           }
-                        }}
-                      />
-                    </Field>
-                    <Button
-                      variant="outline"
-                      disabled={galleryDraft.trim() === ""}
-                      onClick={addGalleryImage}
-                    >
-                      Add image
-                    </Button>
-                  </div>
+                          onChange={(changeEvent) => {
+                            setGalleryDraft(changeEvent.target.value);
+                            clearFieldError("galleryImageUrls");
+                          }}
+                          onKeyDown={(keyEvent) => {
+                            if (keyEvent.key === "Enter") {
+                              // Enter belongs to "Add image", never to the
+                              // dialog's submit action.
+                              keyEvent.preventDefault();
+                              addGalleryImage();
+                            }
+                          }}
+                        />
+                      </Field>
+                      <Button
+                        variant="outline"
+                        disabled={galleryDraft.trim() === ""}
+                        onClick={addGalleryImage}
+                      >
+                        Add image
+                      </Button>
+                    </div>
+                    <ImageUploadButton
+                      label="Upload gallery images"
+                      inputLabel="Choose gallery images"
+                      multiple
+                      maxFiles={EVENT_GALLERY_MAX_IMAGES - form.galleryImageUrls.length}
+                      disabled={pending}
+                      onUploaded={acceptGalleryUpload}
+                      onUploadingChange={trackUpload}
+                    />
+                  </>
                 )}
               </div>
 
@@ -1184,12 +1255,16 @@ function EventForm({
               <div className="flex flex-wrap justify-end gap-2 sm:col-span-2">
                 <Button
                   variant="outline"
-                  disabled={pending}
+                  disabled={pending || uploadingCount > 0}
                   onClick={requestClose}
                 >
                   Cancel
                 </Button>
-                <Button type="submit" variant="accent" disabled={pending}>
+                <Button
+                  type="submit"
+                  variant="accent"
+                  disabled={pending || uploadingCount > 0}
+                >
                   {pending ? pendingLabel : submitLabel}
                 </Button>
               </div>

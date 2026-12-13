@@ -40,6 +40,20 @@ function isErrorEnvelope(value: unknown): value is ErrorEnvelope {
   );
 }
 
+/**
+ * Turn a parsed error envelope into the shared `ApiError`.
+ *
+ * Both `fetch` and the XHR uploader use this, so a missing or malformed
+ * envelope becomes the same status-derived fallback in either transport.
+ */
+export function apiErrorFromPayload(status: number, payload: unknown): ApiError {
+  if (isErrorEnvelope(payload)) {
+    return new ApiError(status, payload.error.code, payload.error.message);
+  }
+
+  return new ApiError(status, `HTTP_${status}`, "Request failed.");
+}
+
 function isPlainJsonBody(body: ApiBody | undefined): body is object {
   // Only plain objects and arrays are serialized here. Anything else (FormData,
   // Blob, URLSearchParams, strings) must reach fetch unchanged and keep its own
@@ -111,19 +125,12 @@ async function toApiError(response: Response): Promise<ApiError> {
   try {
     const payload: unknown = await response.json();
 
-    if (isErrorEnvelope(payload)) {
-      return new ApiError(
-        response.status,
-        payload.error.code,
-        payload.error.message,
-      );
-    }
+    return apiErrorFromPayload(response.status, payload);
   } catch {
     // Non-JSON error bodies (proxy pages, HTML) are intentionally discarded;
     // they must never be echoed back to the caller.
+    return new ApiError(response.status, `HTTP_${response.status}`, "Request failed.");
   }
-
-  return new ApiError(response.status, `HTTP_${response.status}`, "Request failed.");
 }
 
 /**
