@@ -161,6 +161,12 @@ the guard can verify that client's host.
   decimal string. Missing or archived events return `404`, started events
   `409 EVENT_ALREADY_STARTED`, and more tickets than remain
   `409 INSUFFICIENT_SEATS`; rejections write nothing.
+- `GET /api/bookings/me` — any signed-in user. Returns `{ bookings: [...] }` for
+  the caller only, including confirmed and cancelled bookings for past and
+  archived events. Each row carries the stored unit price and total (decimal
+  string) plus current event metadata — code, name, venue, category, start —
+  so historical purchases stay readable after the event leaves discovery.
+  Ordering is `bookedAt` descending, then `id` ascending.
 
 Authentication middleware validates the `session` cookie, loads the current
 user role from the database, and attaches `{ userId, role, sessionId }` to
@@ -189,8 +195,8 @@ wiring), `controllers` (validation and HTTP responses), `services` (business
 rules and transaction orchestration), and `repositories` (Prisma queries).
 Layers are plain functions built by small factories, with dependencies passed
 explicitly. Auth, admin event creation, updates, seat additions, archiving,
-upcoming-event listing, search, and ticket booking are implemented; booking
-history and cancellation are route-only placeholders.
+upcoming-event listing, search, ticket booking, and personal booking history
+are implemented; cancellation is a route-only placeholder.
 
 ## Shared contracts
 

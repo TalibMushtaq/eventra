@@ -119,6 +119,21 @@
   and insufficient seats (`409 INSUFFICIENT_SEATS`). Never accept the buyer,
   price, or status from the body.
 
+## Bookings
+
+- `GET /api/bookings/me` scopes to `request.auth.userId`, never to a query
+  parameter, and returns every status plus bookings for past or archived
+  events. Order by `(bookedAt DESC, id ASC)` in the repository to match the
+  `(userId, bookedAt DESC, id)` index.
+- History exposes the booking's stored `unitPriceMinor` and `totalPriceMinor`
+  (decimal string) together with current event metadata; never the event's
+  current price.
+- Booking creation stays in the events module until cancellation lands: the
+  transaction is event-owned (`findLockedActiveEvent` → clock → decrement →
+  insert), and moving only the insert would split the lock from the write.
+  Cancellation will need a shared event-lock primitive before booking writes
+  move.
+
 ## API errors
 
 - All HTTP errors use `{ error: { code, message } }`.

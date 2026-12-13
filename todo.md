@@ -77,7 +77,7 @@
 
 ### 08. Booking History and Cancellation
 
-- [ ] Retrieve personal booking history
+- [x] Retrieve personal booking history
 - [ ] Implement booking cancellation
 - [ ] Enforce ownership and cancellation eligibility
 - [ ] Restore available seats transactionally
