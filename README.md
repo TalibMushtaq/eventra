@@ -2,6 +2,79 @@
 
 Full-stack event ticket booking system, built test-first.
 
+Repository: <https://github.com/TalibMushtaq/eventra>
+
+Verification: [Test report](docs/test-report.md) · [Changelog](CHANGELOG.md)
+
+## Quick Start
+
+```bash
+git clone https://github.com/TalibMushtaq/eventra.git
+cd eventra
+pnpm setup
+```
+
+### Prerequisites
+
+| Requirement | Version | Install |
+| --- | --- | --- |
+| Node.js | `26.2.0` ([`.nvmrc`](.nvmrc); newer releases are fine) | your version manager or the official installer |
+| pnpm | `11.29.1` (pinned in [`package.json`](package.json)) | `npm install -g pnpm@11.29.1` or `corepack enable` |
+| Docker | Compose v2, daemon running | Docker Desktop or Docker Engine with the Compose plugin |
+
+`pnpm setup` checks these before doing anything else; it does not install
+Node.js, pnpm or Docker for you.
+
+### What `pnpm setup` does
+
+1. Checks Node.js, pnpm, Docker and the Compose plugin are available.
+2. Installs workspace dependencies and builds the shared contracts package.
+3. Creates missing `apps/api/.env` and `apps/api/.env.test` from their
+   `.example` files, leaving any existing file untouched.
+4. Starts PostgreSQL (host port `5433`) and MinIO (API `9000`, console `9001`)
+   with Docker Compose.
+5. Waits for the database to accept connections and for `minio-init` to create
+   the `event-media` bucket.
+6. Generates the Prisma client and applies pending migrations with
+   `prisma migrate deploy`.
+7. Seeds the development admin and the sample event catalogue.
+8. Starts the API and the web app.
+
+### Once it is running
+
+| Service | URL |
+| --- | --- |
+| Web app | <http://localhost:5173> |
+| API | <http://localhost:3000> |
+| MinIO console | <http://localhost:9001> (local defaults `minioadmin` / `minioadmin`) |
+
+The development admin comes from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in
+`apps/api/.env`, which the example file sets to `admin@example.com` /
+`change-me-to-a-long-password`. Change both before using this anywhere beyond
+your machine, then re-run the admin seed. The seed also upserts sample events,
+so discovery and the admin dashboard have something to show immediately.
+
+### Re-running and safety
+
+`pnpm setup` is safe to re-run. It never overwrites existing env files, never
+resets or recreates the `pgdata` and `miniodata` volumes, applies only pending
+migrations, and seeds with upserts. Afterwards, `pnpm dev` starts the whole app
+and makes sure PostgreSQL and MinIO are running with the bucket present; use it
+for day-to-day development, and `pnpm setup` for a fresh clone.
+
+`docker compose down -v` deletes both volumes and therefore all local data. Use
+`docker compose down` when you only want to stop the containers.
+
+### Troubleshooting
+
+- **A port is already in use.** Setup needs `5433` (PostgreSQL), `9000` and
+  `9001` (MinIO), `3000` (API) and `5173` (web). Stop the conflicting process
+  or container, then re-run `pnpm setup`.
+- **Docker daemon not running.** Start Docker Desktop or the Docker service and
+  re-run; the script cannot start the daemon for you.
+- **Node or pnpm version mismatch.** Align with `.nvmrc` (`nvm use`) and the
+  pinned pnpm version (`corepack enable`) before running `pnpm setup` again.
+
 ## Stack
 
 - **Monorepo:** pnpm workspaces + Turborepo
@@ -40,7 +113,9 @@ docker compose up -d
 The development MinIO credentials default to `minioadmin` / `minioadmin` and the
 console is at <http://localhost:9001>. They are local-only defaults; override
 `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` and `MINIO_BUCKET` in the shell or a
-root `.env` file if you need different values.
+root `.env` file if you need different values, and set the matching
+`STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` and `STORAGE_BUCKET` in
+`apps/api/.env` so the API uses the same account and bucket.
 
 The API reads `DATABASE_URL`, the session settings and the storage settings from
 `apps/api/.env` (dev) and `apps/api/.env.test` (tests). Copy the examples if you
@@ -146,7 +221,8 @@ It logs counts only and exits nonzero if the bucket or database cannot be read.
 No background worker is included, matching the expired-session cleanup.
 
 Upload from the browser through the admin form, or exercise the endpoint
-directly with a signed-in admin cookie:
+directly after signing in as an admin and saving the session cookie to
+`cookies.txt`:
 
 ```bash
 curl -b cookies.txt -H 'Origin: http://localhost:5173' \
@@ -156,6 +232,12 @@ curl -b cookies.txt -H 'Origin: http://localhost:5173' \
 ```
 
 ## API
+
+The assessment's 11 required endpoints are register/login, admin event
+create/update/delete/add-seats, list/search, book, history and cancel. The
+event-metadata detail route and the `/api/media` upload/read routes below are
+documented extensions beyond that required set; they do not change booking,
+inventory or authentication semantics.
 
 - `POST /api/auth/register` — creates a `USER` account from `{ name, email, password }`,
   hashes the password with Argon2id, and returns `{ user: { ... } }`. Passwords must
@@ -495,12 +577,35 @@ The Vite dev server proxies `/api` to the API on port `3000`. Set
 - A failed session check is treated as signed out. Protected routes redirect to
   sign in, but there is no background refresh if a session expires while an
   already-open page waits for input.
+- Booking has no server-side idempotency key. If the browser loses a booking
+  response, the UI marks the outcome unknown and sends the user to history
+  instead of retrying, because a retry could create a second confirmed booking.
+
+## Screenshots
+
+Captured against the real API, PostgreSQL and MinIO during final verification.
+
+**Discovery — desktop**
+
+![Discovery catalogue at 1440px](docs/screenshots/discovery-desktop.png)
+
+**Discovery and event detail — mobile (390px)**
+
+| Discovery | Event detail |
+| --- | --- |
+| ![Discovery catalogue at 390px](docs/screenshots/discovery-mobile.png) | ![Event detail at 390px](docs/screenshots/event-detail-mobile.png) |
+
+**Event detail — desktop**
+
+![Event detail with booking rail at 1440px](docs/screenshots/event-detail-desktop.png)
+
+**Admin dashboard — mobile (390px)**
+
+![Admin dashboard at 390px](docs/screenshots/admin-mobile.png)
 
 ## My AI Usage
 
-I used DeepSeek V4.1 Flash to scaffold the project and help implement and test the
-backend. I used ChatGPT (Codex) to review the implementation, identify gaps,
-plan the next steps, and help draft this section.
+I used DeepSeek V4.1 Flash in OpenCode to scaffold the project and help implement, test and verify the backend, frontend, booking flow and media uploads. I used ChatGPT (Codex) to review the implementation, identify gaps, plan the next steps, and help draft this section. I used Claude for the first pass of the design prototype and ChatGPT 6.2 Sol to customise it further; `temp/README.md` records that provenance. For the final phase I also used OpenCode subagents for independent review, Playwright MCP for real browser verification, and Context7 to check current Multer and AWS SDK APIs rather than relying on memory.
 
 - **Classes to plain functions.** The AI introduced classes while splitting the
   API into routes, controllers, services, and repositories. During review, I
@@ -517,3 +622,15 @@ plan the next steps, and help draft this section.
   so logout can revoke one session at a time. The design stores only a SHA-256
   digest of each token and uses an HTTP-only cookie for the token itself. The
   trade-off I accepted is a database lookup on each authenticated request.
+- **Object storage instead of URL-only metadata.** I used AI to compare a new
+  media table with reusing the existing cover and gallery columns. Reusing the
+  columns kept one source of truth; `StorageAdapter` keeps MinIO, S3 and R2 a
+  configuration change. I rejected direct MinIO URLs in the database and kept
+  uploads admin-only with server-side signature checks.
+
+The most useful AI contribution was speed: generating edge-case tests, tracing
+concurrency paths, and repeatedly driving the real browser and database. The
+parts that needed human judgement were scope control, security trade-offs,
+deciding what not to build, and rejecting changes that weakened the booking or
+inventory invariants. I reviewed the final diff, commit history and verification
+evidence rather than accepting generated output at face value.

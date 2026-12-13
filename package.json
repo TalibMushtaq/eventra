@@ -3,7 +3,9 @@
   "private": true,
   "packageManager": "pnpm@11.29.1",
   "scripts": {
-    "dev": "turbo run dev",
+    "setup": "node scripts/setup.mjs",
+    "dev": "node scripts/dev.mjs",
+    "dev:app": "turbo run dev",
     "build": "turbo run build",
     "test": "turbo run test",
     "test:coverage": "turbo run test:coverage",
