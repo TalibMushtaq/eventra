@@ -8,3 +8,6 @@ coverage/
 .env.*
 !.env.example
 !.env.test.example
+
+# Playwright MCP artefacts (screenshots, console and network logs)
+.playwright-mcp/
