@@ -65,6 +65,9 @@ export function EventBookingPanel({
   const [isPending, setIsPending] = useState(false);
   // A started error closes the form before the page's coarse clock ticks.
   const [closed, setClosed] = useState(false);
+  // A lost response is the one failure where the booking may already exist, so
+  // the form stays closed for the rest of the visit instead of inviting a retry.
+  const [outcomeUnknown, setOutcomeUnknown] = useState(false);
   const [feedback, setFeedback] = useState<BookingFeedback | null>(null);
   const [booking, setBooking] = useState<PublicBooking | null>(null);
   // A double click can fire before the disabled render lands; the ref blocks
@@ -97,7 +100,8 @@ export function EventBookingPanel({
   }
 
   const soldOut = seatsAvailable <= 0;
-  const formClosed = started || closed;
+  const eventClosed = started || closed;
+  const formClosed = eventClosed || outcomeUnknown;
   const controlsDisabled = isPending || formClosed || soldOut;
   const quantity = parseQuantity(draft, seatsAvailable);
   const quantityError =
@@ -110,7 +114,7 @@ export function EventBookingPanel({
       ? "—"
       : formatMinorUnits(BigInt(event.ticketPriceMinor) * BigInt(quantity));
 
-  const availability = formClosed
+  const availability = eventClosed
     ? "This event has started"
     : soldOut
       ? "Sold out"
@@ -151,11 +155,15 @@ export function EventBookingPanel({
       return;
     }
 
-    if (error.status === 0) {
+    if (error.status === 0 || error.code === "INVALID_RESPONSE") {
+      // The browser saw no usable response, but the server may already have
+      // committed the booking. There is no idempotency key to make a retry safe,
+      // so send the user to history instead of posting a second booking.
+      setOutcomeUnknown(true);
       setFeedback({
         message:
-          "Cannot reach the server. Check your connection and try again.",
-        retryable: true,
+          "We lost the server's response, so this booking may have gone through. Check My Bookings before trying again.",
+        link: { to: "/bookings", label: "Check My Bookings" },
       });
       return;
     }
@@ -337,11 +345,13 @@ export function EventBookingPanel({
 
   const submitLabel = isPending
     ? "Booking…"
-    : formClosed
-      ? "Booking closed"
-      : soldOut
-        ? "Sold out"
-        : "Book tickets ↗";
+    : outcomeUnknown
+      ? "Booking status unknown"
+      : formClosed
+        ? "Booking closed"
+        : soldOut
+          ? "Sold out"
+          : "Book tickets ↗";
 
   return (
     <article

@@ -236,10 +236,52 @@ describe("event booking panel", () => {
     );
   });
 
-  it("offers a retry after a network failure and re-submits the same quantity", async () => {
+  it.each([
+    [
+      "a dropped response",
+      new ApiError(0, "NETWORK_ERROR", "Unable to reach the server."),
+    ],
+    [
+      "an unreadable success response",
+      new ApiError(201, "INVALID_RESPONSE", "Received an invalid response."),
+    ],
+  ])(
+    "treats %s as an unknown outcome and blocks a resubmission",
+    async (_label, error) => {
+      const book = vi.spyOn(api.events, "book").mockRejectedValue(error);
+
+      renderPanel();
+      await setQuantity("2");
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: /Book tickets/ }));
+
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("this booking may have gone through");
+      expect(
+        screen.getByRole("link", { name: "Check My Bookings" }),
+      ).toHaveAttribute("href", "/bookings");
+      // An explicit retry would create a second booking, so it must be absent.
+      expect(
+        screen.queryByRole("button", { name: "Try again" }),
+      ).not.toBeInTheDocument();
+
+      const submit = screen.getByRole("button", {
+        name: "Booking status unknown",
+      });
+      expect(submit).toBeDisabled();
+      expect(screen.getByLabelText("Ticket quantity")).toBeDisabled();
+
+      await user.click(submit);
+      expect(book).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("still offers a retry for a definite server failure", async () => {
     const book = vi
       .spyOn(api.events, "book")
-      .mockRejectedValueOnce(new ApiError(0, "NETWORK_ERROR", "No response."))
+      .mockRejectedValueOnce(
+        new ApiError(500, "INTERNAL_ERROR", "Request failed."),
+      )
       .mockResolvedValueOnce({ booking: confirmedBooking });
 
     renderPanel();
@@ -248,7 +290,7 @@ describe("event booking panel", () => {
     await user.click(screen.getByRole("button", { name: /Book tickets/ }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Cannot reach the server. Check your connection and try again.",
+      "We could not complete this booking.",
     );
 
     await user.click(screen.getByRole("button", { name: "Try again" }));
