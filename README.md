@@ -241,8 +241,8 @@ build the contracts package first.
 ## Frontend structure
 
 The React app has the Eventra design system, layout, authentication, event
-discovery and ticket booking, while booking history and admin management are
-still placeholders:
+discovery, ticket booking and personal booking history, while admin management
+is still a placeholder:
 
 - `apps/web/src/index.css` owns the Eventra tokens (`@theme`), base typography
   and global focus/motion rules. Use the generated utilities (`bg-ink`,
@@ -253,10 +253,11 @@ still placeholders:
 - `apps/web/src/lib/api` is the typed client. It sends the session cookie on
   every call, maps error envelopes to `ApiError`, and parses responses with
   `@app/contracts`.
-- `apps/web/src/app` holds the router, root layout and remaining placeholders.
-  `apps/web/src/features/auth` holds the session provider and route guards, and
-  `apps/web/src/features/events` holds the homepage, discovery page, event
-  details, gallery viewer, booking panel, cards and price/date formatting.
+- `apps/web/src/app` holds the router, root layout and the admin placeholder.
+  `apps/web/src/features/auth` holds the session provider and route guards,
+  `apps/web/src/features/events` holds the homepage, discovery, details,
+  gallery and booking, and `apps/web/src/features/bookings` holds the personal
+  history, filters and cancellation dialog.
 
 `/login` and `/register` are public. `/bookings` requires a session and
 `/admin` requires the current `ADMIN` role; anonymous visitors are redirected
@@ -268,8 +269,12 @@ only shows the catalogue to signed-in visitors, and `/events` plus
 reload, sharing and browser Back. The detail page renders the organiser's
 cover, description, supplied gallery, event information and a quantity-based
 booking panel. Booking prices and totals come from the API; the confirmed
-receipt shows the server booking reference and amount, and links to
-`/bookings`, which remains a Phase 14 placeholder.
+receipt shows the server booking reference and amount and links to
+`/bookings`. That page lists the signed-in user's whole history with All,
+Upcoming, Past and Cancelled views, keeps the stored price and total, and
+allows cancelling only confirmed bookings for events that have not started.
+Cancellation asks for confirmation, releases every ticket in the booking and
+refreshes the list from the server.
 
 ## Admin seed
 
@@ -357,11 +362,13 @@ The Vite dev server proxies `/api` to the API on port `3000`. Set
   the API never serves or rewrites them. `http` URLs are accepted, but browsers
   may block them as mixed content on an HTTPS origin.
 - The React frontend implements the design system, layout, routing,
-  authentication, event discovery, details and booking; booking history,
-  cancellation UI and admin management are still placeholders.
+  authentication, event discovery, details, booking, booking history and
+  cancellation; admin management is still a placeholder.
 - Event galleries show only supplied `galleryImageUrls`; category artwork is
   never presented as an organiser's photo. Uploads and interactive maps are not
   implemented, and the detail page does not link to a map.
+- Booking history has no refund, payment, QR code or ticket-download flow. The
+  API stores no such data, so the interface does not imply it exists.
 - Discovery search returns events, not facets: there are no category counts,
   price histograms or popularity signals, and the homepage never invents
   discounts or ratings.

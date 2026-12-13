@@ -142,12 +142,13 @@
 - [x] Availability validation
 - [x] Booking success and error handling
 
-### 14. My Bookings
+### 14. My Bookings — complete
+> Verified 2026-12-13: `/bookings` lists the session user's whole history with All/Upcoming/Past/Cancelled views, stored unit prices and totals, booking references, booked dates and text status. Cancellation is limited to confirmed, unstarted bookings, runs through a modal confirmation, prevents duplicate submission, refreshes history and availability, and handles stale eligibility, repeated cancellation, 401 and network failures. 122 web tests pass; Playwright verified ownership isolation, every filter, a real cancellation with restored inventory, stale 409 protection, expired-session recovery, dialog focus and 1440/390 layouts against the live API. Lint, typecheck and build pass.
 
-- [ ] Booking history
-- [ ] Booking status and pricing
-- [ ] Cancellation confirmation
-- [ ] Refresh booking and event availability
+- [x] Booking history
+- [x] Booking status and pricing
+- [x] Cancellation confirmation
+- [x] Refresh booking and event availability
 
 ### 15. Admin Dashboard
 

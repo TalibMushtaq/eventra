@@ -225,9 +225,23 @@
   believes seats exist. A 401 in the booking panel uses a full document
   navigation to `/login` so a stale auth provider cannot bounce straight back.
 - The booking panel is first in the detail page DOM so it appears above the
-  overview on phones; it only becomes the sticky right rail at `lg`. Booking
-  history, cancellation, payments, fees, discounts and admin management remain
-  later phases.
+  overview on phones; it only becomes the sticky right rail at `lg`.
+- Booking history lives in `apps/web/src/features/bookings`. The endpoint scopes
+  by session, so never pass a user id. Filters are client-side views over one
+  server-ordered list: Upcoming is confirmed and not started, Past is
+  `startsAt <= now` for any status, and Cancelled is the status; Past and
+  Cancelled intentionally overlap. Cards show the stored `unitPriceMinor`,
+  `totalPriceMinor` and `bookedAt`, never a current event price, and keep
+  cancelled records visible.
+- Offer cancellation only for `CONFIRMED` bookings whose event has not started.
+  The confirmation dialog states that every ticket in the booking is released,
+  blocks duplicate submissions with pending state plus an in-flight ref, and
+  refreshes history only after the server confirms. On stale eligibility
+  (`BOOKING_ALREADY_CANCELLED`, `EVENT_ALREADY_STARTED`, 404) show the message,
+  disable the action, and defer the history refresh until the dialog closes so
+  the card cannot unmount the explanation. A 401 uses a full document link to
+  `/login`. Never add refunds, payments, QR codes or ticket downloads.
+- Admin management, uploads and maps remain later phases.
 - Additional motion is opt-in only under
   `prefers-reduced-motion: no-preference`, so the global reduced-motion reset
   stays authoritative.
