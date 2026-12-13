@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../../../app.js";
 import { createPrismaClient, disconnectPrisma, prisma } from "../../../prisma.js";
 import { resetDatabase } from "../../../../tests/database.js";
+import { seedBooking } from "../../../../tests/booking-fixture.js";
 import { seedEvent } from "../../../../tests/event-fixture.js";
 import { createSessionFixture } from "../../../../tests/session-fixture.js";
 
@@ -36,21 +37,6 @@ function addSeats(
   return agent.send(body as object);
 }
 
-async function seedConfirmedBooking(eventId: string, ticketCount: number) {
-  const { user } = await createSessionFixture("USER");
-
-  return prisma.booking.create({
-    data: {
-      userId: user.id,
-      eventId,
-      ticketCount,
-      unitPriceMinor: 1000,
-      totalPriceMinor: 1000n * BigInt(ticketCount),
-      status: "CONFIRMED",
-    },
-  });
-}
-
 function expectValidationError(response: { status: number; body: unknown }) {
   expect(response.status).toBe(400);
   expect(response.body).toEqual({
@@ -65,7 +51,7 @@ describe("POST /api/events/:id/add-seats", () => {
       capacity: 10,
       seatsAvailable: 4,
     });
-    await seedConfirmedBooking(event.id, 6);
+    await seedBooking(event.id, { ticketCount: 6 });
 
     const response = await addSeats(event.id, { seats: 5 }, token);
 

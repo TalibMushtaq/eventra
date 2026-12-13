@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../../../app.js";
 import { createPrismaClient, disconnectPrisma, prisma } from "../../../prisma.js";
 import { resetDatabase } from "../../../../tests/database.js";
+import { seedBooking } from "../../../../tests/booking-fixture.js";
 import { seedEvent } from "../../../../tests/event-fixture.js";
 import { createSessionFixture } from "../../../../tests/session-fixture.js";
 
@@ -32,28 +33,6 @@ function deleteEvent(
   }
 
   return agent;
-}
-
-async function seedBooking(
-  eventId: string,
-  status: "CONFIRMED" | "CANCELLED" = "CONFIRMED",
-) {
-  const { user } = await createSessionFixture("USER");
-
-  return prisma.booking.create({
-    data: {
-      userId: user.id,
-      eventId,
-      ticketCount: 1,
-      unitPriceMinor: 1000,
-      totalPriceMinor: 1000n,
-      status,
-      // Cancellation must not predate the booking, and the booking timestamp
-      // defaults to the database clock, so pin both explicitly.
-      bookedAt: new Date(Date.now() - 60_000),
-      cancelledAt: status === "CANCELLED" ? new Date() : null,
-    },
-  });
 }
 
 describe("DELETE /api/events/:id", () => {
@@ -134,7 +113,7 @@ describe("DELETE /api/events/:id", () => {
   it("rejects archival while a confirmed booking exists", async () => {
     const { token } = await createSessionFixture("ADMIN");
     const event = await seedEvent(future(HOUR_MS));
-    await seedBooking(event.id, "CONFIRMED");
+    await seedBooking(event.id);
 
     const response = await deleteEvent(event.id, token);
 
@@ -153,7 +132,7 @@ describe("DELETE /api/events/:id", () => {
   it("rejects archival for a started event with confirmed bookings", async () => {
     const { token } = await createSessionFixture("ADMIN");
     const event = await seedEvent(future(-HOUR_MS));
-    await seedBooking(event.id, "CONFIRMED");
+    await seedBooking(event.id);
 
     const response = await deleteEvent(event.id, token);
 
@@ -164,7 +143,7 @@ describe("DELETE /api/events/:id", () => {
   it("archives when only cancelled bookings exist and keeps them", async () => {
     const { token } = await createSessionFixture("ADMIN");
     const event = await seedEvent(future(HOUR_MS));
-    const booking = await seedBooking(event.id, "CANCELLED");
+    const booking = await seedBooking(event.id, { status: "CANCELLED" });
 
     const response = await deleteEvent(event.id, token);
 

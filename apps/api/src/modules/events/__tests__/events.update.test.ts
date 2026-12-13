@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../../../app.js";
 import { createPrismaClient, disconnectPrisma, prisma } from "../../../prisma.js";
 import { resetDatabase } from "../../../../tests/database.js";
+import { seedBooking } from "../../../../tests/booking-fixture.js";
 import { seedEvent } from "../../../../tests/event-fixture.js";
 import { createSessionFixture } from "../../../../tests/session-fixture.js";
 
@@ -42,21 +43,6 @@ function putEvent(
   }
 
   return agent.send(body as object);
-}
-
-async function seedConfirmedBooking(eventId: string) {
-  const { user } = await createSessionFixture("USER");
-
-  return prisma.booking.create({
-    data: {
-      userId: user.id,
-      eventId,
-      ticketCount: 1,
-      unitPriceMinor: 49950,
-      totalPriceMinor: 49950n,
-      status: "CONFIRMED",
-    },
-  });
 }
 
 function expectValidationError(response: { status: number; body: unknown }) {
@@ -289,7 +275,7 @@ describe("PUT /api/events/:id", () => {
   it("rejects rescheduling an event with confirmed bookings", async () => {
     const { token } = await createSessionFixture("ADMIN");
     const event = await seedEvent(future(24 * HOUR_MS), { eventCode: "SOLD" });
-    await seedConfirmedBooking(event.id);
+    await seedBooking(event.id, { unitPriceMinor: 49950 });
 
     const response = await putEvent(
       event.id,
@@ -312,7 +298,7 @@ describe("PUT /api/events/:id", () => {
   it("allows a price change when confirmed bookings exist", async () => {
     const { token } = await createSessionFixture("ADMIN");
     const event = await seedEvent(future(24 * HOUR_MS), { eventCode: "SOLD" });
-    await seedConfirmedBooking(event.id);
+    await seedBooking(event.id, { unitPriceMinor: 49950 });
 
     const response = await putEvent(
       event.id,
