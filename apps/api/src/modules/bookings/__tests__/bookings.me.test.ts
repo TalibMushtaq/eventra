@@ -1,7 +1,7 @@
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../../../app.js";
-import { disconnectPrisma } from "../../../prisma.js";
+import { disconnectPrisma, prisma } from "../../../prisma.js";
 import { resetDatabase } from "../../../../tests/database.js";
 import { seedBooking } from "../../../../tests/booking-fixture.js";
 import { seedEvent } from "../../../../tests/event-fixture.js";
@@ -31,6 +31,7 @@ function getMyBookings(token?: string) {
 /** The public booking contract; owner and other internal columns must not leak. */
 const bookingKeys = [
   "bookedAt",
+  "event",
   "eventId",
   "id",
   "status",
@@ -38,6 +39,12 @@ const bookingKeys = [
   "totalPriceMinor",
   "unitPriceMinor",
 ];
+
+/**
+ * Current event metadata travels with history so past and archived purchases
+ * stay readable. It deliberately excludes the event's current price.
+ */
+const eventKeys = ["category", "eventCode", "name", "startsAt", "venue"];
 
 describe("GET /api/bookings/me", () => {
   it("returns only the caller's bookings", async () => {
@@ -68,13 +75,22 @@ describe("GET /api/bookings/me", () => {
           totalPriceMinor: "1000",
           status: "CONFIRMED",
           bookedAt: bookedAt.toISOString(),
+          event: {
+            eventCode: event.eventCode,
+            name: "Spring Gala",
+            venue: "Grand Hall",
+            category: "Concert",
+            startsAt: event.startsAt.toISOString(),
+          },
         },
       ],
     });
 
     // The full contract, so an internal field such as userId cannot slip out.
     expect(Object.keys(response.body.bookings[0]).sort()).toEqual(bookingKeys);
+    expect(Object.keys(response.body.bookings[0].event).sort()).toEqual(eventKeys);
     expect(response.body.bookings[0]).not.toHaveProperty("userId");
+    expect(response.body.bookings[0].event).not.toHaveProperty("ticketPriceMinor");
     // The other user's row belongs to a different history.
     expect(JSON.stringify(response.body)).not.toContain(theirs.id);
   });
@@ -125,8 +141,11 @@ describe("GET /api/bookings/me", () => {
       userId: user.id,
       bookedAt: future(-2 * HOUR_MS),
     });
+    // Archival is only reachable without a confirmed sale, so the archived
+    // row is a cancelled booking.
     const archivedBooking = await seedBooking(archived.id, {
       userId: user.id,
+      status: "CANCELLED",
       bookedAt: future(-HOUR_MS),
     });
 
@@ -135,9 +154,26 @@ describe("GET /api/bookings/me", () => {
     expect(response.status).toBe(200);
     // History is independent of the event's current lifecycle state.
     expect(response.body.bookings).toEqual([
-      expect.objectContaining({ id: archivedBooking.id, eventId: archived.id }),
-      expect.objectContaining({ id: pastBooking.id, eventId: past.id }),
+      expect.objectContaining({
+        id: archivedBooking.id,
+        eventId: archived.id,
+        status: "CANCELLED",
+        event: expect.objectContaining({ eventCode: "ARCHIVED" }),
+      }),
+      expect.objectContaining({
+        id: pastBooking.id,
+        eventId: past.id,
+        event: expect.objectContaining({ eventCode: "PAST" }),
+      }),
     ]);
+
+    // Discovery still hides both events, so history is their only view.
+    const discovery = await request(createApp())
+      .get("/api/events")
+      .set("Cookie", `session=${token}`);
+    const listedIds = discovery.body.events.map((row: { id: string }) => row.id);
+    expect(listedIds).not.toContain(past.id);
+    expect(listedIds).not.toContain(archived.id);
   });
 
   it("returns the stored price snapshot instead of the current event price", async () => {
@@ -147,6 +183,12 @@ describe("GET /api/bookings/me", () => {
       userId: user.id,
       unitPriceMinor: 49950,
       ticketCount: 2,
+    });
+
+    // Metadata follows the event; money follows the stored snapshot.
+    await prisma.event.update({
+      where: { id: event.id },
+      data: { name: "Renamed Gala", ticketPriceMinor: 60000 },
     });
 
     const response = await getMyBookings(token);
@@ -162,6 +204,7 @@ describe("GET /api/bookings/me", () => {
     // A later price edit must not rewrite an existing sale.
     expect(response.body.bookings[0].unitPriceMinor).not.toBe(60000);
     expect(typeof response.body.bookings[0].totalPriceMinor).toBe("string");
+    expect(response.body.bookings[0].event).toMatchObject({ name: "Renamed Gala" });
   });
 
   it("serializes a total beyond Number.MAX_SAFE_INTEGER as a decimal string", async () => {
@@ -247,6 +290,22 @@ describe("GET /api/bookings/me", () => {
         left.localeCompare(right),
       ),
     );
+  });
+
+  it("ignores a userId query parameter", async () => {
+    const { user, token } = await createSessionFixture("USER");
+    const other = await createSessionFixture("USER");
+    const event = await seedEvent(future(HOUR_MS));
+    await seedBooking(event.id, { userId: user.id });
+    await seedBooking(event.id, { userId: other.user.id });
+
+    const response = await request(createApp())
+      .get(`/api/bookings/me?userId=${other.user.id}`)
+      .set("Cookie", `session=${token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.bookings).toHaveLength(1);
+    expect(JSON.stringify(response.body)).not.toContain(other.user.id);
   });
 
   it("rejects anonymous access", async () => {
