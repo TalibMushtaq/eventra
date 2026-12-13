@@ -210,8 +210,24 @@
   the public editorial shell until `/auth/me` reports a session. Never hardcode
   events, discounts, ratings or popularity. Sold out means
   `seatsAvailable <= 0`.
-- Event cards and ticket stubs link to `/events/:id`, which remains an honest
-  Phase 13 marker; do not add booking actions before the detail page exists.
+- Event cards and ticket stubs link to `/events/:id`. The detail page loads
+  through `api.events.get`, treats missing, archived and malformed ids as a
+  not-found state, and renders only the organiser's supplied
+  `galleryImageUrls`; category artwork never stands in for an event photo. The
+  native `<dialog>` gallery viewer traps focus, closes on Escape and returns
+  focus to the thumbnail that opened it.
+- Booking is server-authoritative. The quantity selector is bounded by the
+  displayed availability, the preview total uses BigInt, and the receipt shows
+  the booking id, quantity and `totalPriceMinor` returned by the API. Block
+  duplicate submissions with both pending state and an in-flight ref, refresh
+  availability after success and after `INSUFFICIENT_SEATS` or
+  `EVENT_ALREADY_STARTED`, and never skip the server check because the UI
+  believes seats exist. A 401 in the booking panel uses a full document
+  navigation to `/login` so a stale auth provider cannot bounce straight back.
+- The booking panel is first in the detail page DOM so it appears above the
+  overview on phones; it only becomes the sticky right rail at `lg`. Booking
+  history, cancellation, payments, fees, discounts and admin management remain
+  later phases.
 - Additional motion is opt-in only under
   `prefers-reduced-motion: no-preference`, so the global reduced-motion reset
   stays authoritative.

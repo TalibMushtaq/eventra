@@ -240,8 +240,9 @@ build the contracts package first.
 
 ## Frontend structure
 
-The React app has the Eventra design system, layout, authentication and event
-discovery, while booking and admin management are still placeholders:
+The React app has the Eventra design system, layout, authentication, event
+discovery and ticket booking, while booking history and admin management are
+still placeholders:
 
 - `apps/web/src/index.css` owns the Eventra tokens (`@theme`), base typography
   and global focus/motion rules. Use the generated utilities (`bg-ink`,
@@ -252,10 +253,10 @@ discovery, while booking and admin management are still placeholders:
 - `apps/web/src/lib/api` is the typed client. It sends the session cookie on
   every call, maps error envelopes to `ApiError`, and parses responses with
   `@app/contracts`.
-- `apps/web/src/app` holds the router, root layout and Phase 13 placeholder.
+- `apps/web/src/app` holds the router, root layout and remaining placeholders.
   `apps/web/src/features/auth` holds the session provider and route guards, and
   `apps/web/src/features/events` holds the homepage, discovery page, event
-  cards and price/date formatting.
+  details, gallery viewer, booking panel, cards and price/date formatting.
 
 `/login` and `/register` are public. `/bookings` requires a session and
 `/admin` requires the current `ADMIN` role; anonymous visitors are redirected
@@ -264,7 +265,11 @@ only shows the catalogue to signed-in visitors, and `/events` plus
 `/events/:id` require a session. Discovery filters live in the URL
 (`name`, `venue`, `category`, `from`, `to`, `minPriceMinor`,
 `maxPriceMinor`), combine through the existing search endpoint, and survive
-reload, sharing and browser Back. The full event page is a Phase 13 marker.
+reload, sharing and browser Back. The detail page renders the organiser's
+cover, description, supplied gallery, event information and a quantity-based
+booking panel. Booking prices and totals come from the API; the confirmed
+receipt shows the server booking reference and amount, and links to
+`/bookings`, which remains a Phase 14 placeholder.
 
 ## Admin seed
 
@@ -352,8 +357,11 @@ The Vite dev server proxies `/api` to the API on port `3000`. Set
   the API never serves or rewrites them. `http` URLs are accepted, but browsers
   may block them as mixed content on an HTTPS origin.
 - The React frontend implements the design system, layout, routing,
-  authentication and event discovery; booking, admin management and the event
-  detail page are still placeholders.
+  authentication, event discovery, details and booking; booking history,
+  cancellation UI and admin management are still placeholders.
+- Event galleries show only supplied `galleryImageUrls`; category artwork is
+  never presented as an organiser's photo. Uploads and interactive maps are not
+  implemented, and the detail page does not link to a map.
 - Discovery search returns events, not facets: there are no category counts,
   price histograms or popularity signals, and the homepage never invents
   discounts or ratings.

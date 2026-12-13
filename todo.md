@@ -134,12 +134,13 @@
 - [x] URL-synchronized filters
 - [x] Responsive layout
 
-### 13. Ticket Booking
+### 13. Ticket Booking — complete
+> Verified 2026-12-13: event details resolve through `GET /api/events/:id`, with cover, description, supplied gallery and accessible viewer, event information, and a sticky booking panel. Quantity is limited to displayed availability but the server remains authoritative; totals use BigInt and the confirmed receipt shows the server reference, quantity and exact amount. 89 web tests pass; Playwright verified the full flow against the real API, including duplicate-submit blocking, a live 409 seat conflict with refresh, sold-out, past and missing events, expired-session recovery, keyboard order, gallery focus return and 1440/390 layouts. Lint, typecheck and build pass.
 
-- [ ] Ticket quantity selection
-- [ ] Booking confirmation
-- [ ] Availability validation
-- [ ] Booking success and error handling
+- [x] Ticket quantity selection
+- [x] Booking confirmation
+- [x] Availability validation
+- [x] Booking success and error handling
 
 ### 14. My Bookings
 
