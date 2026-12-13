@@ -14,11 +14,12 @@ OpenCode generates session exports with system-generated filenames. I renamed th
 
 ## Session History
 
-| File                                          | Scope                                                                                                            |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `01-scaffold.md`                              | Initial project scaffolding, workspace setup and technology selection.                                           |
+| File | Scope |
+| --- | --- |
+| `01-scaffold.md` | Initial project scaffolding, workspace setup and technology selection. |
 | `02-backend-foundation-and-authentication.md` | Backend foundation, database setup, authentication, authorization, security, TDD and test directory refactoring. |
 | `03-booking-engine-and-backend-verification.md` | Admin seed race fix, event management and search, booking engine, history, cancellation, concurrency verification and the final backend audit. |
+| `04-booking-history-and-admin-management.md` | Frontend booking history and cancellation, the admin dashboard with event create/edit, add seats and archive, browser verification against the live API, and the Phase 15 documentation and commits. |
 
 ## Preservation Policy
 

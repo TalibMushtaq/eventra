@@ -1,3 +1,9 @@
+## [2026-12-13] - Add the fourth AI transcript
+**What changed:** Added `prompts/04-booking-history-and-admin-management.md`, the original OpenCode export covering the frontend booking history and cancellation, the admin dashboard with create/edit, add seats and archive, the Playwright verification against the live API, and the Phase 15 commits. Indexed it in the `prompts/readme.md` session table and switched that table to unpadded pipes so one long scope cell no longer sets the width of every row.
+**Why:** `prompts/` is the assessment's chronological record of AI-assisted development, and its index must list every exported session.
+**Impact:** Documentation only. Transcript content is unmodified; no source, configuration or test changes.
+**Follow-ups:** Export a new transcript at the next major milestone: the assessment wrap-up and documentation pass.
+
 ## [2026-12-13] - Design reference exports under temp/
 **What changed:** Moved the untracked frontend design exports `even-desin.html`, `frontend-desing.html` and `inst.md` from the repository root into `temp/`, and added `temp/README.md` describing what each file is, that the two HTML files differ only in title and default route, and that nothing there is imported, bundled, linted or served.
 **Why:** They are provenance for the implemented frontend, not part of the workspace, and leaving them at the root implied they were build inputs.
