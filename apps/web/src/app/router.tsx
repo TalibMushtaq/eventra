@@ -1,4 +1,7 @@
 import { createBrowserRouter, type RouteObject } from "react-router-dom";
+import { LoginPage } from "../features/auth/pages/login-page";
+import { RegisterPage } from "../features/auth/pages/register-page";
+import { RequireAdmin, RequireAuth } from "../features/auth/require-auth";
 import { HomePage } from "./pages/home-page";
 import { NotFoundPage } from "./pages/not-found-page";
 import { PlaceholderPage } from "./pages/placeholder-page";
@@ -14,6 +17,8 @@ export const routes: RouteObject[] = [
     element: <RootLayout />,
     children: [
       { index: true, element: <HomePage /> },
+      { path: "login", element: <LoginPage /> },
+      { path: "register", element: <RegisterPage /> },
       {
         path: "events",
         element: (
@@ -26,19 +31,23 @@ export const routes: RouteObject[] = [
       {
         path: "bookings",
         element: (
-          <PlaceholderPage
-            title="Your bookings"
-            description="Ticket history and cancellations arrive with the booking phase. Until then, this screen is just a marker."
-          />
+          <RequireAuth>
+            <PlaceholderPage
+              title="Your bookings"
+              description="Ticket history and cancellations arrive with the booking phase. Until then, this screen is just a marker."
+            />
+          </RequireAuth>
         ),
       },
       {
         path: "admin",
         element: (
-          <PlaceholderPage
-            title="Admin"
-            description="Event management arrives with the admin phase and stays behind the server-enforced admin role. Until then, this screen is just a marker."
-          />
+          <RequireAdmin>
+            <PlaceholderPage
+              title="Admin"
+              description="Event management arrives with the admin phase. Until then, this screen is just a marker."
+            />
+          </RequireAdmin>
         ),
       },
       { path: "*", element: <NotFoundPage /> },

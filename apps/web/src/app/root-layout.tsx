@@ -1,12 +1,31 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { Button, Container, Logo, SkipLink } from "../components/ui";
+import {
+  Link,
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+import { Button, Container, Logo, SkipLink, buttonClasses } from "../components/ui";
+import { useAuth } from "../features/auth/auth-context";
 
-const NAV_ITEMS = [
+interface NavItem {
+  to: string;
+  label: string;
+}
+
+const BASE_NAV: NavItem[] = [
   { to: "/events", label: "Discover" },
   { to: "/bookings", label: "Bookings" },
-  { to: "/admin", label: "Admin" },
-] as const;
+];
+
+function navItemsFor(role: string | undefined): NavItem[] {
+  // Admin navigation follows the server-returned role; the server still
+  // enforces access, so hiding the link is convenience, not security.
+  return role === "ADMIN"
+    ? [...BASE_NAV, { to: "/admin", label: "Admin" }]
+    : BASE_NAV;
+}
 
 const DESKTOP_LINK_CLASSES = [
   "inline-flex min-h-11 items-center px-2 text-sm font-bold text-cream/85 no-underline transition-colors",
@@ -27,8 +46,17 @@ const MOBILE_LINK_CLASSES = [
  * the key, so any navigation — link, back button or programmatic — resets the
  * panel without an effect that writes state on every route change.
  */
-function MobileMenu() {
+function MobileMenu({
+  items,
+  onSignOut,
+  signingOut,
+}: {
+  items: NavItem[];
+  onSignOut: () => void;
+  signingOut: boolean;
+}) {
   const [open, setOpen] = useState(false);
+  const { status, user } = useAuth();
 
   useEffect(() => {
     if (!open) return;
@@ -78,19 +106,48 @@ function MobileMenu() {
       >
         <Container>
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1 py-3">
-            {NAV_ITEMS.map((item) => (
+            {items.map((item) => (
               <NavLink key={item.to} to={item.to} className={MOBILE_LINK_CLASSES}>
                 {item.label}
               </NavLink>
             ))}
-            <Button
-              variant="accent"
-              disabled
-              className="mt-2 w-full"
-              title="Sign in arrives with authentication in a later phase"
-            >
-              Sign in
-            </Button>
+
+            <div className="mt-2 border-t border-cream/15 pt-3">
+              {status === "loading" ? (
+                <p className="px-3 py-2 text-sm text-cream/70">
+                  Restoring your session…
+                </p>
+              ) : user ? (
+                <div className="grid gap-2 px-3">
+                  <p className="truncate text-sm text-cream/75">
+                    Signed in as <strong className="text-cream">{user.name}</strong>
+                  </p>
+                  <Button
+                    type="button"
+                    variant="inverse"
+                    disabled={signingOut}
+                    onClick={onSignOut}
+                  >
+                    {signingOut ? "Signing out…" : "Sign out"}
+                  </Button>
+                </div>
+              ) : (
+                <div className="grid gap-2 px-3">
+                  <Link
+                    to="/login"
+                    className={buttonClasses({ variant: "accent" })}
+                  >
+                    Sign in
+                  </Link>
+                  <Link
+                    to="/register"
+                    className={buttonClasses({ variant: "inverse" })}
+                  >
+                    Create account
+                  </Link>
+                </div>
+              )}
+            </div>
           </nav>
         </Container>
       </div>
@@ -100,6 +157,23 @@ function MobileMenu() {
 
 export function RootLayout() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { status, user, logout } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
+  const items = navItemsFor(user?.role);
+
+  async function handleSignOut() {
+    if (signingOut) return;
+
+    setSigningOut(true);
+
+    try {
+      await logout();
+    } finally {
+      setSigningOut(false);
+      navigate("/", { replace: true });
+    }
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-cream text-ink">
@@ -128,26 +202,55 @@ export function RootLayout() {
                 aria-label="Main navigation"
                 className="hidden items-center gap-1 md:flex"
               >
-                {NAV_ITEMS.map((item) => (
+                {items.map((item) => (
                   <NavLink key={item.to} to={item.to} className={DESKTOP_LINK_CLASSES}>
                     {item.label}
                   </NavLink>
                 ))}
               </nav>
 
-              <div className="hidden md:block">
-                {/* Authentication belongs to a later phase. A disabled control
-                    is more honest than a button that pretends to sign in. */}
-                <Button
-                  variant="accent"
-                  disabled
-                  title="Sign in arrives with authentication in a later phase"
-                >
-                  Sign in
-                </Button>
+              <div className="hidden items-center gap-2 md:flex">
+                {status === "loading" ? (
+                  <span className="text-[12px] text-cream/60">Restoring…</span>
+                ) : user ? (
+                  <>
+                    <span className="hidden max-w-[14ch] truncate text-sm font-bold lg:inline">
+                      {user.name}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="inverse"
+                      size="sm"
+                      disabled={signingOut}
+                      onClick={handleSignOut}
+                    >
+                      {signingOut ? "Signing out…" : "Sign out"}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      to="/register"
+                      className={buttonClasses({ variant: "inverse", size: "sm" })}
+                    >
+                      Create account
+                    </Link>
+                    <Link
+                      to="/login"
+                      className={buttonClasses({ variant: "accent", size: "sm" })}
+                    >
+                      Sign in
+                    </Link>
+                  </>
+                )}
               </div>
 
-              <MobileMenu key={location.pathname} />
+              <MobileMenu
+                key={location.pathname}
+                items={items}
+                onSignOut={handleSignOut}
+                signingOut={signingOut}
+              />
             </div>
           </div>
         </Container>
@@ -165,11 +268,11 @@ export function RootLayout() {
               className="inline-flex min-h-11 items-center no-underline"
               aria-label="Eventra home"
             >
-              <Logo compact />
+              <Logo className="text-cream" compact />
             </Link>
             <p className="text-sm font-bold">Live music, theatre, art and sport.</p>
             <small className="text-cream/75">
-              Prototype interface · No accounts or payments yet
+              Prototype interface · No payments yet
             </small>
           </div>
         </Container>

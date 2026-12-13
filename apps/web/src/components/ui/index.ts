@@ -4,6 +4,7 @@ export { Button, buttonClasses } from "./button";
 export type { ButtonSize, ButtonVariant } from "./button";
 export { Card } from "./card";
 export { Container } from "./container";
+export { Field, Input } from "./field";
 export { SectionHeading } from "./section-heading";
 export { SkipLink } from "./skip-link";
 export { StatePanel } from "./state-panel";

@@ -1,6 +1,6 @@
 import type * as React from "react";
 
-export type ButtonVariant = "primary" | "accent" | "outline" | "ghost";
+export type ButtonVariant = "primary" | "accent" | "outline" | "ghost" | "inverse";
 export type ButtonSize = "md" | "sm";
 
 /*
@@ -21,6 +21,9 @@ const variantClasses: Record<ButtonVariant, string> = {
   accent: "border-transparent bg-orange text-ink hover:bg-orange/90",
   outline: "border-current bg-transparent text-ink hover:bg-ink/5",
   ghost: "border-transparent bg-transparent text-ink hover:bg-sand/60",
+  // For dark ink surfaces; the light text is part of the variant, not a
+  // caller override, so utility ordering cannot flip it.
+  inverse: "border-cream/40 bg-transparent text-cream hover:bg-cream/10",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

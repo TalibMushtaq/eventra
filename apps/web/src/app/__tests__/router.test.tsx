@@ -1,15 +1,22 @@
-import { render, screen } from "@testing-library/react";
-import { RouterProvider, createMemoryRouter } from "react-router-dom";
-import { routes } from "../router";
+import { screen } from "@testing-library/react";
+import { afterEach, beforeEach, vi } from "vitest";
+import { ApiError, api } from "../../lib/api";
+import { renderAppAt as renderAt } from "../../test/render-app";
 
-function renderAt(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(<RouterProvider router={router} />);
-}
+beforeEach(() => {
+  vi.spyOn(api.auth, "me").mockRejectedValue(
+    new ApiError(401, "UNAUTHENTICATED", "Authentication required."),
+  );
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("routes", () => {
-  it("renders the home hero at /", () => {
+  it("renders the home hero at /", async () => {
     renderAt("/");
+    await screen.findByRole("link", { name: "Sign in" });
 
     expect(
       screen.getByRole("heading", {

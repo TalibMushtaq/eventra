@@ -1,16 +1,25 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { RouterProvider, createMemoryRouter } from "react-router-dom";
-import { routes } from "../router";
+import { afterEach, beforeEach, vi } from "vitest";
+import { ApiError, api } from "../../lib/api";
+import { renderAppAt } from "../../test/render-app";
 
-function renderAt(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(<RouterProvider router={router} />);
-}
+beforeEach(() => {
+  vi.spyOn(api.auth, "me").mockRejectedValue(
+    new ApiError(401, "UNAUTHENTICATED", "Authentication required."),
+  );
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+const renderAt = renderAppAt;
 
 describe("RootLayout", () => {
-  it("exposes the banner, main navigation, main landmark and skip link", () => {
+  it("exposes the banner, main navigation, main landmark and skip link", async () => {
     renderAt("/");
+    await screen.findByRole("link", { name: "Sign in" });
 
     expect(screen.getByRole("banner")).toBeInTheDocument();
     expect(
@@ -23,8 +32,9 @@ describe("RootLayout", () => {
     );
   });
 
-  it("marks the nav link matching the current route with aria-current", () => {
+  it("marks the nav link matching the current route with aria-current", async () => {
     renderAt("/bookings");
+    await screen.findByRole("link", { name: "Sign in" });
 
     const nav = screen.getByRole("navigation", { name: "Main navigation" });
     expect(within(nav).getByRole("link", { name: "Bookings" })).toHaveAttribute(
@@ -39,6 +49,7 @@ describe("RootLayout", () => {
   it("toggles the mobile panel and closes it after navigating", async () => {
     const user = userEvent.setup();
     renderAt("/");
+    await screen.findByRole("link", { name: "Sign in" });
 
     const toggle = screen.getByRole("button", { name: "Open menu" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
