@@ -108,6 +108,15 @@
   given, and `minPriceMinor` must not exceed `maxPriceMinor`; both are Zod
   refinements mapping to `400 VALIDATION_ERROR`. Keep filtering and ordering in
   the repository rather than in the service.
+- `POST /api/events/:id/book` requires any session. Validate `ticketCount` as a
+  positive integer, then use `findLockedActiveEvent`, read `clock_timestamp()`
+  after the lock, and treat `startsAt <= now` as closed. Snapshot
+  `unitPriceMinor`, compute the total with BigInt, decrement `seatsAvailable`,
+  and insert the `CONFIRMED` booking on the same transaction client. Return
+  `201` only after commit and serialize `totalPriceMinor` as a decimal string.
+  Reject missing or archived (`404`), started (`409 EVENT_ALREADY_STARTED`),
+  and insufficient seats (`409 INSUFFICIENT_SEATS`). Never accept the buyer,
+  price, or status from the body.
 
 ## API errors
 

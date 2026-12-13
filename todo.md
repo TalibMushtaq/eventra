@@ -67,12 +67,12 @@
 ### 07. Booking Engine
 
 - [x] Booking database model and constraints
-- [ ] Implement ticket booking
-- [ ] Validate ticket quantity and availability
-- [ ] Implement transactional inventory updates
-- [ ] Preserve booking price snapshots
+- [x] Implement ticket booking
+- [x] Validate ticket quantity and availability
+- [x] Implement transactional inventory updates
+- [x] Preserve booking price snapshots
 - [ ] Prevent concurrent overbooking
-- [ ] Verify transaction rollback and inventory consistency
+- [x] Verify transaction rollback and inventory consistency
 
 ### 08. Booking History and Cancellation
 
