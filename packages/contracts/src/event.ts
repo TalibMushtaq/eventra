@@ -45,8 +45,26 @@ export function isSafeImageUrl(value: string): boolean {
       .some((segment) => segment === "." || segment === "..");
   }
 
+  // Require the explicit authority form: `https:host` is not an absolute URL
+  // in every consumer, and the raw string is what other clients receive.
+  if (!/^https?:\/\//i.test(value)) {
+    return false;
+  }
+
+  // Backslashes and control characters are silently rewritten by URL parsers
+  // and by browsers, so reject them before the stored value changes meaning.
+  if (/[\u0000-\u001F\u007F\\]/.test(value)) {
+    return false;
+  }
+
   try {
     const url = new URL(value);
+
+    // Credentials in an image URL are never legitimate and can confuse logs.
+    if (!url.hostname || url.username || url.password) {
+      return false;
+    }
+
     return url.protocol === "http:" || url.protocol === "https:";
   } catch {
     return false;
