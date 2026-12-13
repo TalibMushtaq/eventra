@@ -69,15 +69,16 @@ export function createEventsService(eventsRepository: EventsRepository) {
       const startsAt = new Date(input.startsAt);
 
       return withLockedEvent(eventsRepository, eventId, async (event, tx) => {
-        const now = Date.now();
+        // Database time after the lock, matching booking and cancellation.
+        const now = await tx.readDatabaseClock();
         const startsAtChanged = startsAt.getTime() !== event.startsAt.getTime();
 
         // A started event must never return to discovery by moving its start
         // forward; edits that leave the start alone stay possible.
         if (
           startsAtChanged &&
-          event.startsAt.getTime() <= now &&
-          startsAt.getTime() > now
+          event.startsAt.getTime() <= now.getTime() &&
+          startsAt.getTime() > now.getTime()
         ) {
           throw new EventAlreadyStartedError();
         }
@@ -101,9 +102,11 @@ export function createEventsService(eventsRepository: EventsRepository) {
 
     async addSeats(eventId: string, seats: number): Promise<Event> {
       return withLockedEvent(eventsRepository, eventId, async (event, tx) => {
-        // Booking is closed once the event starts, so adding seats would only
-        // grow counters nobody can spend.
-        if (event.startsAt.getTime() <= Date.now()) {
+        // Booking is closed once the event starts; use the database clock so a
+        // skewed API process cannot add seats to a started event.
+        const now = await tx.readDatabaseClock();
+
+        if (event.startsAt.getTime() <= now.getTime()) {
           throw new EventAlreadyStartedError("Started events cannot accept more seats.");
         }
 
