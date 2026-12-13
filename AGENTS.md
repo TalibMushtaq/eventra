@@ -64,9 +64,9 @@
 
 ## Events
 
-- `POST /api/events`, `PUT /api/events/:id`, and
-  `POST /api/events/:id/add-seats` require `ADMIN`; `GET /api/events` requires
-  any session.
+- `POST /api/events`, `PUT /api/events/:id`, `POST /api/events/:id/add-seats`,
+  and `DELETE /api/events/:id` require `ADMIN`; `GET /api/events` requires any
+  session.
 - `eventCode` is canonicalized to trimmed uppercase in `@app/contracts` and a
   database check enforces the same form. Uniqueness is global, so archived rows
   keep their code reserved. Translate Prisma `P2002` in the repository and
@@ -89,6 +89,11 @@
   after re-reading the event. Refuse missing, archived, or started events, and
   return `409 SEAT_CAPACITY_OVERFLOW` when `capacity + seats` would exceed
   `POSTGRES_INTEGER_MAX`. Never set the counters from client-supplied values.
+- `DELETE /api/events/:id` soft-deletes by setting `deletedAt`; never remove the
+  row, so bookings keep their event and the code stays reserved. Refuse with
+  `409 EVENT_HAS_CONFIRMED_BOOKINGS` while any `CONFIRMED` booking exists,
+  including a historical one; cancelled bookings do not block. Missing or
+  already archived events return `404`, and success returns `204`.
 - `startsAt` must be an ISO timestamp with an explicit offset. Integer inputs
   are bounded to PostgreSQL's `INTEGER` range at the contract boundary.
 - Listing returns `{ events: [...] }`, filters `deletedAt IS NULL` and

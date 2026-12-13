@@ -51,7 +51,7 @@
 
 - [x] Update events (admin)
 - [x] Add available seats (admin)
-- [ ] Archive events (admin)
+- [x] Archive events (admin)
 - [ ] Enforce inventory and booking constraints
 - [ ] Verify authorization and concurrent operations
 

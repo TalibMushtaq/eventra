@@ -130,6 +130,12 @@ the guard can verify that client's host.
   `409 EVENT_ALREADY_STARTED`, and an addition that would pass PostgreSQL's
   integer range returns `409 SEAT_CAPACITY_OVERFLOW`. Responds `200
   { event }`.
+- `DELETE /api/events/:id` — admin-only soft delete. Sets `deletedAt` and
+  returns `204`, so the row, its bookings, and its code remain for history and
+  uniqueness. Missing or already archived events return `404`. Any confirmed
+  booking, including a historical one, blocks archival with
+  `409 EVENT_HAS_CONFIRMED_BOOKINGS`; cancelled bookings do not. It uses the
+  same row lock and transaction as the other mutations.
 
 Authentication middleware validates the `session` cookie, loads the current
 user role from the database, and attaches `{ userId, role, sessionId }` to
