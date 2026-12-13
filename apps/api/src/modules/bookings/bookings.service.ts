@@ -59,7 +59,9 @@ export function createBookingsService(bookingsRepository: BookingsRepository) {
         );
 
         if (affected !== 1) {
-          throw new BookingAlreadyCancelledError();
+          // Unreachable while the row is locked; fail loudly as an unexpected
+          // error instead of disguising a broken guard as a user conflict.
+          throw new Error("Booking status changed before cancellation.");
         }
 
         // Same transaction: a failed restoration rolls the cancellation back.
@@ -67,8 +69,9 @@ export function createBookingsService(bookingsRepository: BookingsRepository) {
 
         const cancelled = await bookings.findBookingById(bookingId);
 
-        if (!cancelled) {
-          throw new BookingNotFoundError();
+        if (!cancelled || cancelled.status !== "CANCELLED") {
+          // Same unreachable guard as above, on the row we are about to return.
+          throw new Error("Booking status changed before cancellation.");
         }
 
         return cancelled;

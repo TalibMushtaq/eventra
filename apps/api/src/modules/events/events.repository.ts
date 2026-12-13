@@ -55,6 +55,13 @@ function translatePersistenceError(error: unknown): never {
   throw error;
 }
 
+/**
+ * Query facade bound to one transaction client.
+ *
+ * Exported so the bookings module can compose cancellation onto the same
+ * transaction. Never call it with the root client: row locks would end with
+ * the statement instead of spanning the work.
+ */
 export function createEventQueries(db: TransactionClient) {
   return {
     async createEvent(data: CreateEventData): Promise<Event> {
