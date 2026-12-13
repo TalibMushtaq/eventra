@@ -18,7 +18,7 @@ All commands were run from the repository root.
 
 | Check | Command | Result |
 | --- | --- | --- |
-| API suite | `pnpm --filter @app/api test` | **36 files / 354 tests passed** (uncached, serial) |
+| API suite | `pnpm --filter @app/api test` | **36 files / 357 tests passed** (uncached, serial) |
 | Web suite | `pnpm --filter @app/web test` | **24 files / 232 tests passed** |
 | Lint | `pnpm lint` | **0 warnings, 0 errors** (80 files, 116 rules) |
 | Typecheck | `pnpm typecheck` | **4/4 tasks passed** |

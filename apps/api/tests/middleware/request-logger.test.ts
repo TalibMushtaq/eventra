@@ -40,6 +40,23 @@ describe("request logger", () => {
     }
   });
 
+  it("redacts an uploaded media key from the path", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const key = "event-6f0e0e5e-7c55-4a0e-9b2d-0f1b2c3d4e5f.png";
+    const app = express();
+    app.use(createRequestLogger({ enabled: true }));
+    app.get("/api/media/:key", (_request, response) => {
+      response.status(200).end();
+    });
+
+    await request(app).get(`/api/media/${key}`);
+    await new Promise((resolve) => setImmediate(resolve));
+
+    const output = info.mock.calls.map((args) => args.join(" ")).join("\n");
+    expect(output).toContain('"path":"/api/media/:key"');
+    expect(output).not.toContain(key);
+  });
+
   it("stays silent when disabled", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     const app = express();

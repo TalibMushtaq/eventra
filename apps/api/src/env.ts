@@ -123,6 +123,27 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
         );
       }
     }
+
+    // The example file is a local bootstrap, not a production credential set.
+    if (
+      parsed.data.STORAGE_ACCESS_KEY_ID === "minioadmin" ||
+      parsed.data.STORAGE_SECRET_ACCESS_KEY === "minioadmin"
+    ) {
+      throw new Error(
+        "Invalid API environment configuration:\n  - STORAGE_ACCESS_KEY_ID and STORAGE_SECRET_ACCESS_KEY must not use the local minioadmin defaults in production",
+      );
+    }
+
+    // A remote endpoint carries signed requests and image bytes; do not send
+    // them in clear text. Loopback stays usable for a local production build.
+    const storageUrl = new URL(parsed.data.STORAGE_ENDPOINT);
+    const loopback = new Set(["localhost", "127.0.0.1", "::1"]);
+
+    if (storageUrl.protocol !== "https:" && !loopback.has(storageUrl.hostname)) {
+      throw new Error(
+        "Invalid API environment configuration:\n  - STORAGE_ENDPOINT: must use https for a non-loopback host in production",
+      );
+    }
   }
 
   return parsed.data;

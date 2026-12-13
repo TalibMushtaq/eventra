@@ -15,9 +15,15 @@ const OTHER_KEY = "event-0f5c2d1e-3a4b-4c5d-8e9f-a0b1c2d3e4f5.jpg";
 describe("mediaKeyFromUrl", () => {
   it("extracts keys only from this application's media prefix", () => {
     expect(mediaKeyFromUrl(`${PUBLIC_PATH}/${KEY}`, PUBLIC_PATH)).toBe(KEY);
+    expect(mediaKeyFromUrl(`https://app.example.com${PUBLIC_PATH}/${KEY}`, PUBLIC_PATH)).toBe(KEY);
     expect(mediaKeyFromUrl(`/images/catalog/live-concert.webp`, PUBLIC_PATH)).toBeNull();
     expect(mediaKeyFromUrl(`https://cdn.example.com/${KEY}`, PUBLIC_PATH)).toBeNull();
     expect(mediaKeyFromUrl(null, PUBLIC_PATH)).toBeNull();
+  });
+
+  it("recognizes the legacy media prefix after a configured path change", () => {
+    expect(mediaKeyFromUrl(`/api/media/${KEY}`, "/media")).toBe(KEY);
+    expect(mediaKeyFromUrl(`${PUBLIC_PATH}/${KEY}`, "/media")).toBe(KEY);
   });
 
   it("refuses keys that do not match the upload shape", () => {

@@ -174,31 +174,33 @@
 - [x] Documented orphan cleanup, backup and reset strategy
 - [x] Verified uploads, failures, limits, persistence and clean-up of temporary objects
 
-### 16. Frontend Verification
+### 16. Frontend Verification — complete
+> Verified 2026-12-13: web suite 24 files / 232 tests; Playwright MCP against the real API, PostgreSQL and MinIO covered anonymous isolation, registration/login, discovery filters and invalid ranges, detail/gallery focus, booking/history/cancellation, admin create/edit/add-seats/archive, uploads and failure states, 1440/390 layouts, keyboard basics and console/network errors. Lint, typecheck and production build pass. Screenshots are tracked under `docs/screenshots/`.
 
-- [ ] Component and integration tests
-- [ ] Accessibility and responsive design checks
-- [ ] Verify complete user and admin workflows
-- [ ] Run lint, typecheck and production build
+- [x] Component and integration tests
+- [x] Accessibility and responsive design checks
+- [x] Verify complete user and admin workflows
+- [x] Run lint, typecheck and production build
 
 ## Release and Submission
 
-### 17. Final Verification
+### 17. Final Verification — complete with one disclosed limitation
+> Verified 2026-12-13 at `b37e3b1`: API 36 files / 354 tests, web 24 files / 232 tests, lint, typecheck and production build all pass; test report committed at `docs/test-report.md`. A clean-checkout reinstall was not rerun during the final time-box; the workspace uses the pinned lockfile and Turbo dependency ordering.
 
-- [ ] Run complete test suites
-- [ ] Generate final coverage and test reports
+- [x] Run complete test suites
+- [x] Generate final coverage and test reports
 - [ ] Verify setup from a clean checkout
-- [ ] Review security and environment configuration
+- [x] Review security and environment configuration
 
 ### 18. Assessment Deliverables
 
 - [x] Initial project README
 - [x] My AI Usage section
-- [ ] Complete setup and usage documentation
-- [ ] Add application screenshots
+- [x] Complete setup and usage documentation
+- [x] Add application screenshots
 - [ ] Preserve AI conversation transcripts
-- [ ] Verify TDD commit history
-- [ ] Verify AI co-author trailers
+- [x] Verify TDD commit history
+- [x] Verify AI co-author trailers
 - [ ] Submit final repository
 
 ## Development Workflow

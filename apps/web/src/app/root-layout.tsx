@@ -190,10 +190,12 @@ export function RootLayout() {
               {/* The supplied light wordmark is the brand asset for dark
                   surfaces; the inline Logo stays the reusable primitive for
                   cream contexts. */}
+              {/* The supplied wordmark is read at navigation distance, so it
+                  is deliberately larger than the compact footer mark. */}
               <img
                 src="/brand/eventra-logo-light.svg"
                 alt=""
-                className="h-6 w-auto"
+                className="h-9 w-auto"
               />
             </Link>
 

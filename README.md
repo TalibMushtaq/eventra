@@ -74,6 +74,10 @@ for day-to-day development, and `pnpm setup` for a fresh clone.
   re-run; the script cannot start the daemon for you.
 - **Node or pnpm version mismatch.** Align with `.nvmrc` (`nvm use`) and the
   pinned pnpm version (`corepack enable`) before running `pnpm setup` again.
+- **pnpm prints extra setup output first.** `pnpm setup` also runs pnpm's own
+  built-in setup, which adds pnpm's home directory to your shell profile. It
+  does not touch Eventra, its env files or its data; the project setup follows
+  immediately after it.
 
 ## Stack
 
@@ -132,7 +136,8 @@ storage settings at startup and refuses to boot if they are invalid.
 `.env.test` uses deliberately cheap Argon2id values; production must stay at or
 above the OWASP baseline, set `TRUSTED_ORIGINS` explicitly, and provide explicit
 storage endpoint, bucket and credentials instead of the local `minioadmin`
-defaults.
+defaults. Production also rejects `minioadmin` and requires HTTPS for a
+non-loopback storage endpoint.
 
 ## Database
 
@@ -605,7 +610,7 @@ Captured against the real API, PostgreSQL and MinIO during final verification.
 
 ## My AI Usage
 
-I used DeepSeek V4.1 Flash in OpenCode to scaffold the project and help implement, test and verify the backend, frontend, booking flow and media uploads. I used ChatGPT (Codex) to review the implementation, identify gaps, plan the next steps, and help draft this section. I used Claude for the first pass of the design prototype and ChatGPT 6.2 Sol to customise it further; `temp/README.md` records that provenance. For the final phase I also used OpenCode subagents for independent review, Playwright MCP for real browser verification, and Context7 to check current Multer and AWS SDK APIs rather than relying on memory.
+I used DeepSeek V4.1 Flash in OpenCode to scaffold the project and help implement, test and verify the backend, frontend, booking flow and media uploads. I used ChatGPT (Codex) to review the implementation, identify gaps, plan the next steps, and help draft this section. I used Claude for the first pass of the design prototype and ChatGPT 6.2 Sol to customise it further; `docs/design/README.md` records that provenance. For the final phase I also used OpenCode subagents for independent review, Playwright MCP for real browser verification, and Context7 to check current Multer and AWS SDK APIs rather than relying on memory.
 
 - **Classes to plain functions.** The AI introduced classes while splitting the
   API into routes, controllers, services, and repositories. During review, I

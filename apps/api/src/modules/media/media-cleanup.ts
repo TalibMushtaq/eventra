@@ -6,12 +6,28 @@ export interface EventMediaReferences {
   galleryImageUrls: string[];
 }
 
+const LEGACY_MEDIA_PUBLIC_PATHS = ["/api/media"] as const;
+
+function pathnameOf(url: string): string | null {
+  if (!/^https?:\/\//i.test(url)) {
+    return url;
+  }
+
+  try {
+    return new URL(url).pathname;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Read a media key from an application-relative URL.
+ * Read a media key from an application-relative or app-absolute URL.
  *
- * Anything outside this app's media prefix is another kind of image (a bundled
- * public asset, an external URL) and must never be treated as an uploaded
- * object. That keeps cleanup from deleting files it does not own.
+ * The stored contract prefers `/api/media/...`, but older rows and the admin
+ * URL input may contain an absolute `https://host/api/media/...` form. Both
+ * must count as references; otherwise cleanup would delete a live object.
+ * Legacy prefixes also stay recognized after STORAGE_PUBLIC_PATH changes so a
+ * migration cannot make every existing upload look orphaned.
  */
 export function mediaKeyFromUrl(
   url: string | null | undefined,
@@ -21,15 +37,29 @@ export function mediaKeyFromUrl(
     return null;
   }
 
-  const prefix = `${normalizePublicPath(publicPath)}/`;
+  const pathname = pathnameOf(url);
 
-  if (!url.startsWith(prefix)) {
+  if (!pathname) {
     return null;
   }
 
-  const key = url.slice(prefix.length);
+  const prefixes = new Set(
+    [publicPath, ...LEGACY_MEDIA_PUBLIC_PATHS].map(normalizePublicPath),
+  );
 
-  return isMediaKey(key) ? key : null;
+  for (const prefix of prefixes) {
+    const prefixWithSlash = `${prefix}/`;
+
+    if (pathname.startsWith(prefixWithSlash)) {
+      const key = pathname.slice(prefixWithSlash.length);
+
+      if (isMediaKey(key)) {
+        return key;
+      }
+    }
+  }
+
+  return null;
 }
 
 /**

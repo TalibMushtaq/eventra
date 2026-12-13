@@ -47,7 +47,8 @@
 - Each implemented module separates `<module>.routes.ts`,
   `<module>.controller.ts`, `<module>.service.ts`, and
   `<module>.repository.ts`. Modules without behavior stay route-only
-  placeholders until their layers are needed.
+  placeholders until their layers are needed; modules with no own persistence
+  (such as `media`) omit the repository layer.
 - Prefer plain functions and small factories, such as
   `createAuthRepository(prisma)` and
   `createAuthService(repository, passwordHasher)`. Do not introduce classes
@@ -93,7 +94,7 @@
   rescheduling after a confirmed booking returns
   `409 EVENT_HAS_CONFIRMED_BOOKINGS`.
 - Updates take a parameterized `SELECT id FROM "Event" WHERE id = $1 FOR UPDATE`
-  inside a transaction before reading state. Future booking code must use the
+  inside a transaction before reading state. Booking and cancellation use the
   same lock and must not read mutable state before acquiring it.
 - `POST /api/events/:id/add-seats` accepts `{ seats }` as a positive integer
   and increments `capacity` and `seatsAvailable` together under the same lock,

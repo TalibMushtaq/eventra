@@ -98,6 +98,32 @@ describe("loadEnv", () => {
     ).toThrow(/STORAGE_BUCKET/);
   });
 
+  it("rejects local storage defaults and plain HTTP endpoints in production", () => {
+    const production = {
+      ...validEnv,
+      NODE_ENV: "production",
+      TRUSTED_ORIGINS: "https://tickets.example.com",
+      STORAGE_ENDPOINT: "https://storage.example.com",
+      STORAGE_BUCKET: "tickets-media",
+      STORAGE_ACCESS_KEY_ID: "key",
+      STORAGE_SECRET_ACCESS_KEY: "secret",
+    };
+
+    expect(() =>
+      loadEnv({
+        ...production,
+        STORAGE_ACCESS_KEY_ID: "minioadmin",
+      }),
+    ).toThrow(/minioadmin/);
+
+    expect(() =>
+      loadEnv({
+        ...production,
+        STORAGE_ENDPOINT: "http://storage.example.com",
+      }),
+    ).toThrow(/https/);
+  });
+
   it("rejects a storage public path that is not application-relative", () => {
     expect(() =>
       loadEnv({ ...validEnv, STORAGE_PUBLIC_PATH: "https://cdn.example.com/media" }),
