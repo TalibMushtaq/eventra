@@ -2,6 +2,9 @@ import { prisma } from "../src/prisma.js";
 
 export interface SeedEventOptions {
   eventCode?: string;
+  name?: string;
+  venue?: string;
+  category?: string;
   capacity?: number;
   seatsAvailable?: number;
   deletedAt?: Date | null;
@@ -23,9 +26,9 @@ export async function seedEvent(startsAt: Date, options: SeedEventOptions = {}) 
   return prisma.event.create({
     data: {
       eventCode: options.eventCode ?? `EVENT-${sequence}`,
-      name: "Spring Gala",
-      venue: "Grand Hall",
-      category: "Concert",
+      name: options.name ?? "Spring Gala",
+      venue: options.venue ?? "Grand Hall",
+      category: options.category ?? "Concert",
       startsAt,
       ticketPriceMinor: 49950,
       capacity,
