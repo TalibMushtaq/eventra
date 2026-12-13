@@ -1,7 +1,7 @@
 ## [2026-12-13] - Preserve the final AI transcripts
-**What changed:** Exported and indexed the remaining project sessions as raw OpenCode JSON: `prompts/05-minio-event-image-uploads.json`, `06-prevent-duplicate-bookings.json`, `07-design-files-and-commit.json` and `08-github-publishing.json`. Updated `prompts/readme.md` to explain that `01`–`04` are renamed Markdown exports and `05`–`08` are raw JSON exports.
+**What changed:** Exported and indexed the remaining project sessions as renamed Markdown transcripts: `prompts/05-move-design-files-and-transcript-index.md`, `06-booking-unknown-outcome.md`, `07-minio-event-image-uploads.md` and `08-publish-eventra-repository.md`. Updated `prompts/readme.md` with the new session table.
 **Why:** The assessment requires every AI session to be preserved, not just the early milestone summaries. The new exports cover Phase 16.1 media uploads, the lost-response booking fix, the design-file move and the final publishing/setup audit.
-**Impact:** Documentation only; no source, configuration or test changed. The JSON files are unmodified OpenCode exports apart from descriptive filenames and contain no credentials, tokens or private keys.
+**Impact:** Documentation only; no source, configuration or test changed. The transcripts are unmodified OpenCode exports apart from descriptive filenames and contain no credentials, tokens or private keys.
 **Follow-ups:** Export a fresh transcript if further code changes are made after this revision.
 
 ## [2026-12-13] - Submission hardening, verification evidence and larger nav logo

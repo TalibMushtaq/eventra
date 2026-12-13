@@ -10,11 +10,7 @@ This directory contains the AI-assisted development conversations for the Event 
 
 ## Transcript Naming
 
-OpenCode generates session exports with system-generated filenames. The earlier
-sessions (`01`–`04`) were renamed to descriptive Markdown files; the later
-sessions (`05`–`08`) are raw OpenCode JSON exports, renamed for navigation but
-otherwise unmodified. Renaming is for organization only and does not alter the
-conversation content.
+OpenCode generates session exports with system-generated filenames. I renamed the exported files to descriptive, sequential filenames to make the development history easier to navigate. The renaming is intended only for organization, not to modify the original conversation content.
 
 ## Session History
 
@@ -24,10 +20,10 @@ conversation content.
 | `02-backend-foundation-and-authentication.md` | Backend foundation, database setup, authentication, authorization, security, TDD and test directory refactoring. |
 | `03-booking-engine-and-backend-verification.md` | Admin seed race fix, event management and search, booking engine, history, cancellation, concurrency verification and the final backend audit. |
 | `04-booking-history-and-admin-management.md` | Frontend booking history and cancellation, the admin dashboard with event create/edit, add seats and archive, browser verification against the live API, and the Phase 15 documentation and commits. |
-| `05-minio-event-image-uploads.json` | S3-compatible media uploads, MinIO, upload security, admin controls, cleanup, Playwright verification, Phase 16.1 documentation and the final submission audit. |
-| `06-prevent-duplicate-bookings.json` | Failing regression test and unknown-outcome handling that stops retrying a booking whose response was lost. |
-| `07-design-files-and-commit.json` | Moving and committing the design prototype references and updating the transcript index. |
-| `08-github-publishing.json` | Final repository audit, submission-readiness checks, GitHub publishing and the one-command local setup review. |
+| `05-move-design-files-and-transcript-index.md` | Moving the design prototype references, preserving the fourth transcript and recording provenance. |
+| `06-booking-unknown-outcome.md` | Failing regression test and unknown-outcome handling that stops retrying a booking whose response was lost. |
+| `07-minio-event-image-uploads.md` | S3-compatible media uploads, MinIO, upload security, admin controls, cleanup, Playwright verification, Phase 16.1 documentation and the final submission audit. |
+| `08-publish-eventra-repository.md` | Final repository audit, submission-readiness checks, one-command local setup and GitHub publishing. |
 
 ## Preservation Policy
 
