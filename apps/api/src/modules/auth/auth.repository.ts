@@ -49,7 +49,9 @@ export function createAuthRepository(db: PrismaClient) {
     },
 
     async revokeSession(id: string, revokedAt: Date): Promise<void> {
-      await db.session.update({
+      // Cleanup can remove an expired session between authentication and
+      // logout, so revoking an absent row is a no-op instead of a 404.
+      await db.session.updateMany({
         where: { id },
         data: { revokedAt },
       });
