@@ -55,7 +55,7 @@ function translatePersistenceError(error: unknown): never {
   throw error;
 }
 
-function createEventQueries(db: TransactionClient) {
+export function createEventQueries(db: TransactionClient) {
   return {
     async createEvent(data: CreateEventData): Promise<Event> {
       try {

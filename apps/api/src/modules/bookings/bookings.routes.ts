@@ -9,6 +9,8 @@ export function createBookingsRouter(
 
   // Personal history is scoped by the session, never by a query parameter.
   router.get("/me", authenticationMiddleware, controller.listMine);
+  // Cancellation is owner-checked inside the transaction, after the locks.
+  router.post("/:id/cancel", authenticationMiddleware, controller.cancel);
 
   return router;
 }
