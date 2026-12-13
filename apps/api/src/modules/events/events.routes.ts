@@ -8,7 +8,7 @@ export function createEventsRouter(
 ): Router {
   const router = Router();
 
-  // Creation and updates are admin-only; listing needs any authenticated user.
+  // Every mutation is admin-only; listing needs any authenticated user.
   router.post("/", authenticationMiddleware, requireAdmin, controller.create);
   router.put("/:id", authenticationMiddleware, requireAdmin, controller.update);
   router.post(

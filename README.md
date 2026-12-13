@@ -163,9 +163,9 @@ Each implemented `apps/api/src/modules/<module>` separates `routes` (Express
 wiring), `controllers` (validation and HTTP responses), `services` (business
 rules and transaction orchestration), and `repositories` (Prisma queries).
 Layers are plain functions built by small factories, with dependencies passed
-explicitly. Auth, admin event creation, and upcoming-event listing are
-implemented; add-seats, archive, search, and bookings endpoints are route-only
-placeholders.
+explicitly. Auth, admin event creation, updates, seat additions, archiving, and
+upcoming-event listing are implemented; search and bookings endpoints are
+route-only placeholders.
 
 ## Shared contracts
 

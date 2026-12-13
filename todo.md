@@ -47,13 +47,14 @@
 - [x] Handle duplicate event codes and concurrent creation
 - [x] List upcoming events
 
-### 05. Event Management
+### 05. Event Management — complete
+> Verified 2026-12-13: updates, seat additions, and archival share one locked-event helper; inventory is untouched by edits, incremented in step by add-seats, and preserved by soft delete. 196 API tests pass uncached; `src` statement coverage 85.8% (events module 97.24%); typecheck and build pass.
 
 - [x] Update events (admin)
 - [x] Add available seats (admin)
 - [x] Archive events (admin)
-- [ ] Enforce inventory and booking constraints
-- [ ] Verify authorization and concurrent operations
+- [x] Enforce inventory and booking constraints
+- [x] Verify authorization and concurrent operations
 
 ### 06. Event Search
 
