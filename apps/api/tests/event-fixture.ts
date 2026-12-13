@@ -5,6 +5,7 @@ export interface SeedEventOptions {
   name?: string;
   venue?: string;
   category?: string;
+  ticketPriceMinor?: number;
   capacity?: number;
   seatsAvailable?: number;
   deletedAt?: Date | null;
@@ -30,7 +31,7 @@ export async function seedEvent(startsAt: Date, options: SeedEventOptions = {}) 
       venue: options.venue ?? "Grand Hall",
       category: options.category ?? "Concert",
       startsAt,
-      ticketPriceMinor: 49950,
+      ticketPriceMinor: options.ticketPriceMinor ?? 49950,
       capacity,
       seatsAvailable: options.seatsAvailable ?? capacity,
       deletedAt: options.deletedAt ?? null,

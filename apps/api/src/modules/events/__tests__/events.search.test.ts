@@ -253,7 +253,7 @@ describe("GET /api/events/search", () => {
   it("rejects an unrecognized query parameter", async () => {
     const { token } = await createSessionFixture("USER");
 
-    const response = await searchEvents("?minPriceMinor=100", token);
+    const response = await searchEvents("?sort=price", token);
 
     expect(response.status).toBe(400);
     expect(response.body).toEqual({
