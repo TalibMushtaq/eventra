@@ -36,6 +36,11 @@ function toPublicEvent(event: Event): PublicEvent {
     ticketPriceMinor: event.ticketPriceMinor,
     capacity: event.capacity,
     seatsAvailable: event.seatsAvailable,
+    description: event.description,
+    coverImageUrl: event.coverImageUrl,
+    galleryImageUrls: event.galleryImageUrls,
+    latitude: event.latitude,
+    longitude: event.longitude,
   };
 }
 
@@ -110,6 +115,19 @@ export function createEventsController(eventsService: EventsService) {
       const events = await eventsService.searchEvents(filters);
 
       response.status(200).json({ events: events.map(toPublicEvent) });
+    },
+
+    async getById(request: Request, response: Response): Promise<void> {
+      assertAuthenticated(request);
+
+      const eventId = eventIdSchema.parse(request.params.id);
+
+      try {
+        const event = await eventsService.getEventById(eventId);
+        response.status(200).json({ event: toPublicEvent(event) });
+      } catch (error) {
+        translateEventError(error);
+      }
     },
 
     async update(request: Request, response: Response): Promise<void> {

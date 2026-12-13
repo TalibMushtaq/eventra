@@ -53,6 +53,12 @@ model Event {
   ticketPriceMinor Int
   capacity         Int
   seatsAvailable   Int
+  // Optional Eventra metadata; provider-independent URLs, no uploads yet.
+  description      String?
+  coverImageUrl    String?
+  galleryImageUrls String[]  @default([])
+  latitude         Float?
+  longitude        Float?
   deletedAt        DateTime? @db.Timestamptz(3)
 
   bookings Booking[]

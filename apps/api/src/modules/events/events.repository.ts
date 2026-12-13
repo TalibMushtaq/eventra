@@ -12,6 +12,11 @@ export interface CreateEventData {
   ticketPriceMinor: number;
   capacity: number;
   seatsAvailable: number;
+  description: string | null;
+  coverImageUrl: string | null;
+  galleryImageUrls: string[];
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export interface UpdateEventData {
@@ -21,6 +26,12 @@ export interface UpdateEventData {
   category: string;
   startsAt: Date;
   ticketPriceMinor: number;
+  // Omitted keys preserve the stored value; null or [] clears explicitly.
+  description?: string | null;
+  coverImageUrl?: string | null;
+  galleryImageUrls?: string[];
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export interface EventFilters {
@@ -98,6 +109,11 @@ export function createEventQueries(db: TransactionClient) {
       }
 
       return event;
+    },
+
+    async findActiveEventById(id: string): Promise<Event | null> {
+      // Details are readable for past events; only archived rows are gone.
+      return db.event.findFirst({ where: { id, deletedAt: null } });
     },
 
     async findUpcomingEvents(now: Date, filters: EventFilters = {}): Promise<Event[]> {

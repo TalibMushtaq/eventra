@@ -20,6 +20,8 @@ export function createEventsRouter(
   router.post("/:id/book", authenticationMiddleware, controller.book);
   router.delete("/:id", authenticationMiddleware, requireAdmin, controller.archive);
   router.get("/search", authenticationMiddleware, controller.search);
+  // Registered after /search so the literal path wins over the id param.
+  router.get("/:id", authenticationMiddleware, controller.getById);
   router.get("/", authenticationMiddleware, controller.list);
 
   return router;

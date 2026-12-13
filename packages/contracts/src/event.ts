@@ -21,6 +21,109 @@ const trimmedText = (maxLength: number) =>
  * constraint enforces the same trim-and-uppercase form. Canonical storage
  * makes uniqueness case- and surrounding-space-insensitive.
  */
+export const EVENT_DESCRIPTION_MAX_LENGTH = 2000;
+export const EVENT_IMAGE_URL_MAX_LENGTH = 2048;
+export const EVENT_GALLERY_MAX_IMAGES = 8;
+
+// A local public asset path: one leading slash, no empty or traversal segments.
+const LOCAL_IMAGE_PATH = /^\/[A-Za-z0-9._~\-/]+$/;
+
+/**
+ * Media stays provider-independent until object storage lands: either a local
+ * public path such as `/catalog/live-concert.webp` or an absolute http(s) URL.
+ * Everything else (javascript:, data:, file:, protocol-relative or traversal)
+ * is refused before it can reach an <img> tag.
+ */
+export function isSafeImageUrl(value: string): boolean {
+  if (value.startsWith("/")) {
+    if (value.startsWith("//") || !LOCAL_IMAGE_PATH.test(value)) {
+      return false;
+    }
+
+    return !value
+      .split("/")
+      .some((segment) => segment === "." || segment === "..");
+  }
+
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+const trimmedString = (maxLength: number) =>
+  z.preprocess(
+    (value) => (typeof value === "string" ? value.trim() : value),
+    z.string().min(1).max(maxLength),
+  );
+
+export const imageUrlSchema = trimmedString(EVENT_IMAGE_URL_MAX_LENGTH).refine(
+  isSafeImageUrl,
+  "must be a local /path or an http(s) URL",
+);
+
+function blankToNull(value: unknown): unknown {
+  if (typeof value === "string" && value.trim() === "") {
+    return null;
+  }
+
+  return value;
+}
+
+const optionalDescription = z.preprocess(
+  blankToNull,
+  trimmedString(EVENT_DESCRIPTION_MAX_LENGTH).nullable().optional(),
+);
+
+const optionalCoverImageUrl = z.preprocess(
+  blankToNull,
+  imageUrlSchema.nullable().optional(),
+);
+
+const optionalGalleryImageUrls = z
+  .array(imageUrlSchema)
+  .max(EVENT_GALLERY_MAX_IMAGES)
+  .optional();
+
+const optionalLatitude = z.number().min(-90).max(90).nullable().optional();
+const optionalLongitude = z.number().min(-180).max(180).nullable().optional();
+
+interface CoordinatePair {
+  latitude?: number | null;
+  longitude?: number | null;
+}
+
+/**
+ * Coordinates are published as a pair: absent together, present together, or
+ * explicitly cleared together. A lone value is a client bug, not a default.
+ */
+function refineCoordinatePair(
+  value: CoordinatePair,
+  context: z.RefinementCtx,
+): void {
+  const latitudeSet = value.latitude !== undefined;
+  const longitudeSet = value.longitude !== undefined;
+
+  if (latitudeSet !== longitudeSet) {
+    context.addIssue({
+      code: "custom",
+      path: ["latitude"],
+      message: "latitude and longitude must be provided together",
+    });
+    return;
+  }
+
+  if (latitudeSet && (value.latitude === null) !== (value.longitude === null)) {
+    context.addIssue({
+      code: "custom",
+      path: ["latitude"],
+      message: "latitude and longitude must be cleared together",
+    });
+  }
+}
+
 export const eventCodeSchema = z.preprocess(
   (value) => (typeof value === "string" ? value.trim().toUpperCase() : value),
   z.string().min(1).max(64),
@@ -38,7 +141,13 @@ export const createEventSchema = z.strictObject({
   // Capacity is the only inventory field a client may set. Availability is
   // derived by the service so the two counters cannot be initialized apart.
   capacity: z.number().int().min(1).max(POSTGRES_INTEGER_MAX),
-});
+  // Eventra metadata is optional, so existing payloads keep working.
+  description: optionalDescription,
+  coverImageUrl: optionalCoverImageUrl,
+  galleryImageUrls: optionalGalleryImageUrls,
+  latitude: optionalLatitude,
+  longitude: optionalLongitude,
+}).superRefine(refineCoordinatePair);
 
 export const updateEventSchema = z.strictObject({
   eventCode: eventCodeSchema,
@@ -49,7 +158,13 @@ export const updateEventSchema = z.strictObject({
   // Inventory is absent on purpose: capacity and availability change only
   // through dedicated operations, and strictObject rejects any attempt.
   ticketPriceMinor: z.number().int().min(0).max(POSTGRES_INTEGER_MAX),
-});
+  // Metadata is optional here: absent preserves, null/[] clears explicitly.
+  description: optionalDescription,
+  coverImageUrl: optionalCoverImageUrl,
+  galleryImageUrls: optionalGalleryImageUrls,
+  latitude: optionalLatitude,
+  longitude: optionalLongitude,
+}).superRefine(refineCoordinatePair);
 
 export const addSeatsSchema = z.strictObject({
   // Field name follows the documented addition payload: {"seats": 50}.
@@ -141,6 +256,12 @@ export const eventSchema = z.strictObject({
   ticketPriceMinor: z.number().int().min(0),
   capacity: z.number().int().min(1),
   seatsAvailable: z.number().int().min(0),
+  // Metadata is always present on the wire, using null/[] when unset.
+  description: z.string().nullable(),
+  coverImageUrl: z.string().nullable(),
+  galleryImageUrls: z.array(z.string()),
+  latitude: z.number().nullable(),
+  longitude: z.number().nullable(),
 });
 
 export const eventResponseSchema = z.strictObject({

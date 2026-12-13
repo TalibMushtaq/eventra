@@ -13,6 +13,7 @@
     "db:migrate": "prisma migrate dev",
     "db:migrate:test": "dotenv run -f .env.test -- prisma migrate deploy",
     "db:seed": "tsx src/seed/run-admin-seed.ts",
+    "db:seed:events": "tsx src/seed/run-event-seed.ts",
     "db:cleanup:sessions": "tsx src/maintenance/run-expired-session-cleanup.ts"
   },
   "dependencies": {

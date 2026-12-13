@@ -3,10 +3,15 @@ import type { Booking, Event } from "@prisma/client";
 import {
   EventAlreadyStartedError,
   EventHasConfirmedBookingsError,
+  EventNotFoundError,
   InsufficientSeatsError,
   SeatCapacityOverflowError,
 } from "./events.errors.js";
-import type { EventQueries, EventsRepository } from "./events.repository.js";
+import type {
+  EventQueries,
+  EventsRepository,
+  UpdateEventData,
+} from "./events.repository.js";
 
 /**
  * Run `work` on an event that exists and is not archived, with its row locked.
@@ -40,7 +45,23 @@ export function createEventsService(eventsRepository: EventsRepository) {
         // Availability is derived here, never accepted from the client, so a
         // new event always starts with every seat free.
         seatsAvailable: input.capacity,
+        // Optional metadata normalizes to explicit nulls and an empty gallery.
+        description: input.description ?? null,
+        coverImageUrl: input.coverImageUrl ?? null,
+        galleryImageUrls: input.galleryImageUrls ?? [],
+        latitude: input.latitude ?? null,
+        longitude: input.longitude ?? null,
       });
+    },
+
+    async getEventById(eventId: string): Promise<Event> {
+      const event = await eventsRepository.findActiveEventById(eventId);
+
+      if (!event) {
+        throw new EventNotFoundError();
+      }
+
+      return event;
     },
 
     async listUpcomingEvents(): Promise<Event[]> {
@@ -89,14 +110,35 @@ export function createEventsService(eventsRepository: EventsRepository) {
           throw new EventHasConfirmedBookingsError();
         }
 
-        return tx.updateEvent(eventId, {
+        const data: UpdateEventData = {
           eventCode: input.eventCode,
           name: input.name,
           venue: input.venue,
           category: input.category,
           startsAt,
           ticketPriceMinor: input.ticketPriceMinor,
-        });
+        };
+
+        // Present keys replace; absent keys preserve stored metadata.
+        if (input.description !== undefined) {
+          data.description = input.description;
+        }
+
+        if (input.coverImageUrl !== undefined) {
+          data.coverImageUrl = input.coverImageUrl;
+        }
+
+        if (input.galleryImageUrls !== undefined) {
+          data.galleryImageUrls = input.galleryImageUrls;
+        }
+
+        // The contract guarantees the pair moves together.
+        if (input.latitude !== undefined) {
+          data.latitude = input.latitude;
+          data.longitude = input.longitude ?? null;
+        }
+
+        return tx.updateEvent(eventId, data);
       });
     },
 
