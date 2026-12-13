@@ -111,6 +111,21 @@ export function createEventsService(eventsRepository: EventsRepository) {
         return tx.addSeats(eventId, seats);
       });
     },
+
+    async archiveEvent(eventId: string): Promise<void> {
+      await withLockedEvent(eventsRepository, eventId, async (_event, tx) => {
+        // Any confirmed sale, including a historical one, keeps the event so
+        // its bookings never point at an archived row. Cancelled bookings do
+        // not block archival because nothing is owed for them.
+        if ((await tx.countConfirmedBookings(eventId)) > 0) {
+          throw new EventHasConfirmedBookingsError(
+            "Events with confirmed bookings cannot be archived.",
+          );
+        }
+
+        await tx.archiveEvent(eventId, new Date());
+      });
+    },
   };
 }
 

@@ -30,10 +30,10 @@ export class SeatCapacityOverflowError extends Error {
   }
 }
 
-/** Raised when a reschedule would move a sale deadline. */
+/** Raised when a reschedule or archive would move a sale deadline. */
 export class EventHasConfirmedBookingsError extends Error {
-  constructor() {
-    super("Events with confirmed bookings cannot be rescheduled.");
+  constructor(message = "Events with confirmed bookings cannot be rescheduled.") {
+    super(message);
     this.name = "EventHasConfirmedBookingsError";
   }
 }

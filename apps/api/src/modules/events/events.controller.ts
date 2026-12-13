@@ -119,6 +119,19 @@ export function createEventsController(eventsService: EventsService) {
         translateEventError(error);
       }
     },
+
+    async archive(request: Request, response: Response): Promise<void> {
+      assertAuthenticated(request);
+
+      const eventId = eventIdSchema.parse(request.params.id);
+
+      try {
+        await eventsService.archiveEvent(eventId);
+        response.status(204).end();
+      } catch (error) {
+        translateEventError(error);
+      }
+    },
   };
 }
 

@@ -92,6 +92,12 @@ function createEventQueries(db: TransactionClient) {
         },
       });
     },
+
+    async archiveEvent(id: string, deletedAt: Date): Promise<Event> {
+      // Soft delete: the row and its code stay so booking history and the
+      // uniqueness guarantee survive; discovery filters on deletedAt.
+      return db.event.update({ where: { id }, data: { deletedAt } });
+    },
   };
 }
 
