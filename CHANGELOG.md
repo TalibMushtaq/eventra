@@ -1,3 +1,9 @@
+## [2026-12-13] - Make README screenshots render everywhere
+**What changed:** Changed the five README screenshot sources from repository-relative paths to absolute jsDelivr CDN URLs for the same committed files, and noted that the originals live under `docs/screenshots/`.
+**Why:** Repository-relative images render on github.com but break in clients and networks that do not resolve relative paths or cannot reach `raw.githubusercontent.com`.
+**Impact:** Documentation only; no image content changed and the files remain committed under `docs/screenshots/`.
+**Follow-ups:** If the screenshots are replaced, update the `@main` CDN paths or pin them to the new commit.
+
 ## [2026-12-13] - Finalize the verified revision
 **What changed:** Updated `docs/test-report.md` and the repository TODO to name `cf3dc13` as the final verified code revision and recorded that a second event-seed run left every seeded start time unchanged.
 **Why:** The submission report must point at the code that was actually tested, including the non-destructive seed fix.

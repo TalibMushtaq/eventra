@@ -601,24 +601,27 @@ assessment:
 ## Screenshots
 
 Captured against the real API, PostgreSQL and MinIO during final verification.
+The Markdown uses absolute CDN URLs so the images also render in clients that do
+not resolve repository-relative paths; the same files are committed under
+[`docs/screenshots/`](docs/screenshots).
 
 **Discovery — desktop**
 
-![Discovery catalogue at 1440px](docs/screenshots/discovery-desktop.png)
+![Discovery catalogue at 1440px](https://cdn.jsdelivr.net/gh/TalibMushtaq/eventra@main/docs/screenshots/discovery-desktop.png)
 
 **Discovery and event detail — mobile (390px)**
 
 | Discovery | Event detail |
 | --- | --- |
-| ![Discovery catalogue at 390px](docs/screenshots/discovery-mobile.png) | ![Event detail at 390px](docs/screenshots/event-detail-mobile.png) |
+| ![Discovery catalogue at 390px](https://cdn.jsdelivr.net/gh/TalibMushtaq/eventra@main/docs/screenshots/discovery-mobile.png) | ![Event detail at 390px](https://cdn.jsdelivr.net/gh/TalibMushtaq/eventra@main/docs/screenshots/event-detail-mobile.png) |
 
 **Event detail — desktop**
 
-![Event detail with booking rail at 1440px](docs/screenshots/event-detail-desktop.png)
+![Event detail with booking rail at 1440px](https://cdn.jsdelivr.net/gh/TalibMushtaq/eventra@main/docs/screenshots/event-detail-desktop.png)
 
 **Admin dashboard — mobile (390px)**
 
-![Admin dashboard at 390px](docs/screenshots/admin-mobile.png)
+![Admin dashboard at 390px](https://cdn.jsdelivr.net/gh/TalibMushtaq/eventra@main/docs/screenshots/admin-mobile.png)
 
 ## My AI Usage
 
