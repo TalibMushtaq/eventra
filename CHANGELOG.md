@@ -1,3 +1,9 @@
+## [2026-12-13] - Finalize the verified revision
+**What changed:** Updated `docs/test-report.md` and the repository TODO to name `cf3dc13` as the final verified code revision and recorded that a second event-seed run left every seeded start time unchanged.
+**Why:** The submission report must point at the code that was actually tested, including the non-destructive seed fix.
+**Impact:** Documentation only; no source, configuration or test changed.
+**Follow-ups:** None.
+
 ## [2026-12-13] - Document the deferred optional scope
 **What changed:** Added a "Deferred optional enhancements" section to `README.md` and the repository TODO covering interactive maps, admin catalogue extensions and bundle optimization. The existing event-detail map item is now labelled as deferred rather than pending work.
 **Why:** Feature development stopped for submission, so the remaining optional items must read as deliberate scope decisions rather than unfinished requirements.

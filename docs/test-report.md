@@ -1,6 +1,6 @@
 # Test report
 
-Final verified code revision: `196ff49` (`chore: harden final submission and enlarge nav logo`). Later documentation-only commits add transcripts 05–09 and final submission notes.
+Final verified code revision: `cf3dc13` (`fix(seed): keep sample events stable across setup runs`). Later documentation-only commits add transcripts 05–09 and final submission notes.
 
 Date: 2026-12-13
 

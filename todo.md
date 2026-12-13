@@ -185,7 +185,7 @@
 ## Release and Submission
 
 ### 17. Final Verification — complete
-> Verified 2026-12-13 at `196ff49`: API 36 files / 357 tests, web 24 files / 232 tests, lint (0 warnings/errors), forced typecheck (4/4) and forced production build (3/3) pass. `pnpm setup` was exercised through prerequisite checks, dependency install, fresh env-file creation, contracts build, PostgreSQL/MinIO readiness, Prisma generation, migrations, admin and event seeds, and both apps; a fresh `apps/api/.env` created from its example seeded the admin successfully. Local verification used port `3100` because an unrelated service owns port `3000` on this machine. Test report: `docs/test-report.md`.
+> Verified 2026-12-13 at `cf3dc13`: API 36 files / 357 tests, web 24 files / 232 tests, lint (0 warnings/errors), forced typecheck (4/4) and forced production build (3/3) pass. `pnpm setup` was exercised through prerequisite checks, dependency install, fresh env-file creation, contracts build, PostgreSQL/MinIO readiness, Prisma generation, migrations, admin and event seeds, and both apps; a fresh `apps/api/.env` created from its example seeded the admin successfully. A second event-seed run left all four `startsAt` values identical, confirming the seed is non-destructive. Local verification used port `3100` because an unrelated service owns port `3000` on this machine. Test report: `docs/test-report.md`.
 
 - [x] Run complete test suites
 - [x] Generate final coverage and test reports
