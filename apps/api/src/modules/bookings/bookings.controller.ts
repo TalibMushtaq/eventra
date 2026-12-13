@@ -1,22 +1,33 @@
-import type { PublicBooking } from "@app/contracts";
-import type { Booking } from "@prisma/client";
+import type { PublicBookingHistory } from "@app/contracts";
 import type { Request, Response } from "express";
 import { AppError } from "../../errors/app-error.js";
 import type { AuthContext } from "../auth/auth-context.js";
+import type { BookingHistoryRow } from "./bookings.repository.js";
 import type { BookingsService } from "./bookings.service.js";
 
-/** Serialize the stored total as a decimal string; BigInt cannot cross JSON. */
-function toPublicBooking(booking: Booking): PublicBooking {
+/**
+ * Serialize the stored total as a decimal string; BigInt cannot cross JSON.
+ *
+ * Price fields come from the booking, never the event, so a later price edit
+ * cannot rewrite history. Event metadata is current by design.
+ */
+function toPublicBookingHistory(row: BookingHistoryRow): PublicBookingHistory {
   return {
-    id: booking.id,
-    eventId: booking.eventId,
+    id: row.id,
+    eventId: row.eventId,
     // The API speaks "tickets"; the column and domain keep ticketCount.
-    tickets: booking.ticketCount,
-    unitPriceMinor: booking.unitPriceMinor,
-    // Snapshot from the row, never the event's current price.
-    totalPriceMinor: booking.totalPriceMinor.toString(),
-    status: booking.status,
-    bookedAt: booking.bookedAt.toISOString(),
+    tickets: row.ticketCount,
+    unitPriceMinor: row.unitPriceMinor,
+    totalPriceMinor: row.totalPriceMinor.toString(),
+    status: row.status,
+    bookedAt: row.bookedAt.toISOString(),
+    event: {
+      eventCode: row.event.eventCode,
+      name: row.event.name,
+      venue: row.event.venue,
+      category: row.event.category,
+      startsAt: row.event.startsAt.toISOString(),
+    },
   };
 }
 
@@ -36,7 +47,9 @@ export function createBookingsController(bookingsService: BookingsService) {
 
       const bookings = await bookingsService.listBookingsForUser(auth.userId);
 
-      response.status(200).json({ bookings: bookings.map(toPublicBooking) });
+      response.status(200).json({
+        bookings: bookings.map(toPublicBookingHistory),
+      });
     },
   };
 }

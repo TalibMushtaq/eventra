@@ -168,9 +168,19 @@ export const bookingResponseSchema = z.strictObject({
   booking: bookingSchema,
 });
 
-/** Newest first, with the id tie-break the repository also applies. */
 export const bookingsResponseSchema = z.strictObject({
-  bookings: z.array(bookingSchema),
+  bookings: z.array(
+    z.strictObject({
+      ...bookingSchema.shape,
+      event: z.strictObject({
+        eventCode: z.string().min(1),
+        name: z.string().min(1),
+        venue: z.string().min(1),
+        category: z.string().min(1),
+        startsAt: z.iso.datetime(),
+      }),
+    }),
+  ),
 });
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
@@ -180,6 +190,9 @@ export type BookTicketsInput = z.infer<typeof bookTicketsSchema>;
 export type PublicBooking = z.infer<typeof bookingSchema>;
 export type BookingResponse = z.infer<typeof bookingResponseSchema>;
 export type BookingsResponse = z.infer<typeof bookingsResponseSchema>;
+export type PublicBookingHistory = z.infer<
+  typeof bookingsResponseSchema
+>["bookings"][number];
 export type SearchEventsQuery = z.infer<typeof searchEventsQuerySchema>;
 export type PublicEvent = z.infer<typeof eventSchema>;
 export type EventResponse = z.infer<typeof eventResponseSchema>;

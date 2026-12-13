@@ -32,6 +32,7 @@ export {
   type EventResponse,
   type EventsResponse,
   type PublicBooking,
+  type PublicBookingHistory,
   type PublicEvent,
   type SearchEventsQuery,
   type UpdateEventInput,

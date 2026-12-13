@@ -1,9 +1,10 @@
-import type { Booking } from "@prisma/client";
-import type { BookingsRepository } from "./bookings.repository.js";
+import type { BookingHistoryRow, BookingsRepository } from "./bookings.repository.js";
 
 export function createBookingsService(bookingsRepository: BookingsRepository) {
   return {
-    async listBookingsForUser(userId: string): Promise<Booking[]> {
+    async listBookingsForUser(userId: string): Promise<BookingHistoryRow[]> {
+      // Identity comes from the authenticated session, never from a parameter,
+      // and every status and event lifecycle stays visible.
       return bookingsRepository.findBookingsByUser(userId);
     },
   };
