@@ -136,6 +136,13 @@ the guard can verify that client's host.
   booking, including a historical one, blocks archival with
   `409 EVENT_HAS_CONFIRMED_BOOKINGS`; cancelled bookings do not. It uses the
   same row lock and transaction as the other mutations.
+- `GET /api/events/search` — authenticated. Optional `name`, `venue`, and
+  `category` query parameters: name and venue match case-insensitive
+  substrings, category matches case-insensitively but exactly. Filters combine
+  with AND, blank values are ignored, and unknown parameters return `400`.
+  Results follow the listing rules — archived and started events excluded,
+  sold-out events included, ordered by `startsAt` then `id` — and use the same
+  `{ events: [...] }` contract.
 
 Authentication middleware validates the `session` cookie, loads the current
 user role from the database, and attaches `{ userId, role, sessionId }` to

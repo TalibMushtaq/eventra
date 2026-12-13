@@ -58,9 +58,9 @@
 
 ### 06. Event Search
 
-- [ ] Search by event name, venue and category
+- [x] Search by event name, venue and category
 - [ ] Filter by date and price range
-- [ ] Support combined filters and stable ordering
+- [x] Support combined filters and stable ordering
 - [ ] Verify search behavior and boundary cases
 
 ### 07. Booking Engine

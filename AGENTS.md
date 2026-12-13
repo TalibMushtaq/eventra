@@ -99,6 +99,11 @@
 - Listing returns `{ events: [...] }`, filters `deletedAt IS NULL` and
   `startsAt > now` in the repository, includes sold-out events, and orders by
   `(startsAt, id)` ascending. An event at the request instant counts as started.
+- `GET /api/events/search` reuses `findUpcomingEvents` with optional `name`,
+  `venue`, and `category` filters from `searchEventsQuerySchema`: name and
+  venue are case-insensitive substrings, category is a case-insensitive exact
+  match, filters combine with AND, and blank values mean "no filter". Keep
+  filtering and ordering in the repository rather than in the service.
 
 ## API errors
 
