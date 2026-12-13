@@ -83,14 +83,14 @@ describe("POST /api/events/:id/book", () => {
       seatsAvailable: 10,
     });
 
-    const response = await book(event.id, { ticketCount: 2 }, token);
+    const response = await book(event.id, { tickets: 2 }, token);
 
     expect(response.status).toBe(201);
     expect(response.body).toEqual({
       booking: {
         id: expect.any(String),
         eventId: event.id,
-        ticketCount: 2,
+        tickets: 2,
         unitPriceMinor: 49950,
         // A bigint must reach the client as a JSON string, never a number.
         totalPriceMinor: "99900",
@@ -105,7 +105,7 @@ describe("POST /api/events/:id/book", () => {
       "eventId",
       "id",
       "status",
-      "ticketCount",
+      "tickets",
       "totalPriceMinor",
       "unitPriceMinor",
     ]);
@@ -130,7 +130,7 @@ describe("POST /api/events/:id/book", () => {
 
     const confirmed = await prisma.booking.aggregate({
       where: { eventId: event.id, status: "CONFIRMED" },
-      _sum: { ticketCount: true },
+      _sum: { tickets: true },
     });
     // Inventory invariant: capacity = availability + confirmed ticket counts.
     expect(stored.capacity).toBe(
@@ -142,12 +142,12 @@ describe("POST /api/events/:id/book", () => {
     const { token } = await createSessionFixture("USER");
     const event = await seedEvent(future(HOUR_MS), { capacity: 1, seatsAvailable: 1 });
 
-    const response = await book(event.id, { ticketCount: 1 }, token);
+    const response = await book(event.id, { tickets: 1 }, token);
 
     expect(response.status).toBe(201);
     expect(response.body.booking).toMatchObject({
       eventId: event.id,
-      ticketCount: 1,
+      tickets: 1,
       totalPriceMinor: "49950",
     });
 
@@ -167,22 +167,22 @@ describe("POST /api/events/:id/book", () => {
 
   it.each([
     { label: "missing quantity", body: {} },
-    { label: "zero tickets", body: { ticketCount: 0 } },
-    { label: "negative tickets", body: { ticketCount: -1 } },
-    { label: "fractional tickets", body: { ticketCount: 1.5 } },
-    { label: "string tickets", body: { ticketCount: "2" } },
-    { label: "null tickets", body: { ticketCount: null } },
+    { label: "zero tickets", body: { tickets: 0 } },
+    { label: "negative tickets", body: { tickets: -1 } },
+    { label: "fractional tickets", body: { tickets: 1.5 } },
+    { label: "string tickets", body: { tickets: "2" } },
+    { label: "null tickets", body: { tickets: null } },
     {
       label: "tickets above the integer range",
-      body: { ticketCount: 2_147_483_648 },
+      body: { tickets: 2_147_483_648 },
     },
     {
       label: "client-supplied status",
-      body: { ticketCount: 1, status: "CANCELLED" },
+      body: { tickets: 1, status: "CANCELLED" },
     },
     {
       label: "client-supplied user",
-      body: { ticketCount: 1, userId: "00000000-0000-4000-8000-000000000001" },
+      body: { tickets: 1, userId: "00000000-0000-4000-8000-000000000001" },
     },
   ])("rejects $label", async ({ body }) => {
     const { token } = await createSessionFixture("USER");
@@ -201,7 +201,7 @@ describe("POST /api/events/:id/book", () => {
     const { token } = await createSessionFixture("USER");
     const event = await seedEvent(future(HOUR_MS), { capacity: 10, seatsAvailable: 1 });
 
-    const response = await book(event.id, { ticketCount: 2 }, token);
+    const response = await book(event.id, { tickets: 2 }, token);
 
     expect(response.status).toBe(409);
     expect(response.body).toEqual({
@@ -219,7 +219,7 @@ describe("POST /api/events/:id/book", () => {
   it("rejects anonymous access", async () => {
     const event = await seedEvent(future(HOUR_MS), { capacity: 10, seatsAvailable: 10 });
 
-    const response = await book(event.id, { ticketCount: 1 });
+    const response = await book(event.id, { tickets: 1 });
 
     expect(response.status).toBe(401);
     expect(response.body).toEqual({
@@ -234,7 +234,7 @@ describe("POST /api/events/:id/book", () => {
   it("returns 404 for a missing event", async () => {
     const { token } = await createSessionFixture("USER");
 
-    const response = await book(randomUUID(), { ticketCount: 1 }, token);
+    const response = await book(randomUUID(), { tickets: 1 }, token);
 
     expect(response.status).toBe(404);
     expect(response.body).toEqual({
@@ -252,7 +252,7 @@ describe("POST /api/events/:id/book", () => {
       deletedAt: new Date(),
     });
 
-    const response = await book(event.id, { ticketCount: 1 }, token);
+    const response = await book(event.id, { tickets: 1 }, token);
 
     expect(response.status).toBe(404);
     expect(response.body).toEqual({
@@ -268,7 +268,7 @@ describe("POST /api/events/:id/book", () => {
     const { token } = await createSessionFixture("USER");
     const event = await seedEvent(future(-HOUR_MS), { capacity: 10, seatsAvailable: 5 });
 
-    const response = await book(event.id, { ticketCount: 1 }, token);
+    const response = await book(event.id, { tickets: 1 }, token);
 
     expect(response.status).toBe(409);
     expect(response.body).toEqual({
@@ -291,7 +291,7 @@ describe("POST /api/events/:id/book", () => {
       seatsAvailable: 10,
     });
 
-    const first = await book(event.id, { ticketCount: 2 }, token);
+    const first = await book(event.id, { tickets: 2 }, token);
     expect(first.status).toBe(201);
     expect(first.body.booking.totalPriceMinor).toBe("99900");
     expect(typeof first.body.booking.totalPriceMinor).toBe("string");
@@ -308,12 +308,12 @@ describe("POST /api/events/:id/book", () => {
     expect(stored.unitPriceMinor).toBe(49950);
     expect(stored.totalPriceMinor).toBe(99900n);
 
-    const second = await book(event.id, { ticketCount: 1 }, token);
+    const second = await book(event.id, { tickets: 1 }, token);
 
     expect(second.status).toBe(201);
     expect(second.body.booking).toMatchObject({
       eventId: event.id,
-      ticketCount: 1,
+      tickets: 1,
       unitPriceMinor: 60000,
       totalPriceMinor: "60000",
     });
@@ -341,7 +341,7 @@ describe("POST /api/events/:id/book", () => {
       seatsAvailable: count,
     });
 
-    const response = await book(event.id, { ticketCount: count }, token);
+    const response = await book(event.id, { tickets: count }, token);
 
     expect(response.status).toBe(201);
     expect(typeof response.body.booking.totalPriceMinor).toBe("string");
@@ -356,7 +356,7 @@ describe("POST /api/events/:id/book", () => {
   it("rejects a malformed event id", async () => {
     const { token } = await createSessionFixture("USER");
 
-    const response = await book("not-a-uuid", { ticketCount: 1 }, token);
+    const response = await book("not-a-uuid", { tickets: 1 }, token);
 
     expectValidationError(response);
     expect(await prisma.booking.count()).toBe(0);
