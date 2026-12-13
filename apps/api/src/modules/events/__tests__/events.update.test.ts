@@ -4,6 +4,7 @@ import { createApp } from "../../../app.js";
 import { createPrismaClient, disconnectPrisma, prisma } from "../../../prisma.js";
 import { resetDatabase } from "../../../../tests/database.js";
 import { seedBooking } from "../../../../tests/booking-fixture.js";
+import { holdEventLock, waitForBlockedRequests } from "../../../../tests/concurrency.js";
 import { seedEvent } from "../../../../tests/event-fixture.js";
 import { createSessionFixture } from "../../../../tests/session-fixture.js";
 
@@ -313,49 +314,31 @@ describe("PUT /api/events/:id", () => {
   it("waits for a held row lock before mutating", async () => {
     const { token } = await createSessionFixture("ADMIN");
     const event = await seedEvent(future(24 * HOUR_MS), { eventCode: "LOCKED" });
-    const locker = createPrismaClient();
+    const holder = createPrismaClient();
 
     try {
-      let announceLocked: () => void = () => undefined;
-      const lockHeld = new Promise<void>((resolve) => {
-        announceLocked = resolve;
-      });
-      let releaseLock: () => void = () => undefined;
-      const release = new Promise<void>((resolve) => {
-        releaseLock = resolve;
-      });
+      const lock = await holdEventLock(holder, event.id);
 
-      const holdingTransaction = locker.$transaction(async (tx) => {
-        // Same row and lock mode the update path uses, held until released.
-        await tx.$queryRaw`SELECT id FROM "Event" WHERE id = ${event.id}::uuid FOR UPDATE`;
-        announceLocked();
-        await release;
-      });
+      try {
+        // Chaining starts the lazy supertest request before we poll.
+        const update = putEvent(
+          event.id,
+          { ...editable, startsAt: event.startsAt.toISOString(), name: "After Lock" },
+          token,
+        ).then((response) => response);
+        // Queued on this row, proven by the blocking graph rather than a delay.
+        await waitForBlockedRequests(prisma, lock.holderPid, 1);
+        lock.release();
 
-      await lockHeld;
-
-      let settled = false;
-      const update = putEvent(
-        event.id,
-        { ...editable, startsAt: event.startsAt.toISOString(), name: "After Lock" },
-        token,
-      ).then((response) => {
-        settled = true;
-        return response;
-      });
-
-      // The update must still be waiting on FOR UPDATE at this point.
-      await new Promise((resolve) => setTimeout(resolve, 250));
-      expect(settled).toBe(false);
-
-      releaseLock();
-      await holdingTransaction;
-
-      const response = await update;
-      expect(response.status).toBe(200);
-      expect(response.body.event.name).toBe("After Lock");
+        const response = await update;
+        expect(response.status).toBe(200);
+        expect(response.body.event.name).toBe("After Lock");
+      } finally {
+        lock.release();
+        await lock.transaction.catch(() => undefined);
+      }
     } finally {
-      await locker.$disconnect();
+      await holder.$disconnect();
     }
   });
 });

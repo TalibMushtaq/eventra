@@ -11,8 +11,10 @@ export interface SeedBookingOptions {
  * Insert a booking row with a fresh owner.
  *
  * Booking routes do not exist yet, so tests that depend on existing sales seed
- * the row directly. Timestamps are pinned so the cancellation check constraint
- * cannot be violated by a database-clock default.
+ * the row directly. The row alone does not adjust availability, so callers that
+ * assert the inventory invariant must set seatsAvailable to capacity minus the
+ * seeded tickets themselves. Timestamps are pinned so the cancellation check
+ * constraint cannot be violated by a database-clock default.
  */
 export async function seedBooking(eventId: string, options: SeedBookingOptions = {}) {
   const { user } = await createSessionFixture("USER");

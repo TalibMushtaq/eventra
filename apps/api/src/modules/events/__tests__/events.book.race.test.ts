@@ -3,17 +3,19 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../../../app.js";
 import { createPrismaClient, disconnectPrisma, prisma } from "../../../prisma.js";
 import { resetDatabase } from "../../../../tests/database.js";
+import {
+  expectIndependentConnections,
+  holdEventLock,
+  readDatabaseClock,
+  waitForBlockedRequests,
+  waitForDatabaseClock,
+} from "../../../../tests/concurrency.js";
 import { seedEvent } from "../../../../tests/event-fixture.js";
 import { createSessionFixture } from "../../../../tests/session-fixture.js";
 
 const trustedOrigin = "http://localhost:5173";
 const HOUR_MS = 60 * 60 * 1000;
 const future = (offsetMs: number) => new Date(Date.now() + offsetMs);
-
-/** A response as supertest resolves it, used where the request starts early. */
-type ApiResponse = request.Response;
-
-type TestPrismaClient = ReturnType<typeof createPrismaClient>;
 
 beforeEach(async () => {
   await resetDatabase();
@@ -65,8 +67,7 @@ function deleteEvent(
  * Assert the inventory invariant on the shared client.
  *
  * capacity = seatsAvailable + every confirmed ticket, so a lost update or a
- * partially applied transaction shows up here regardless of which response the
- * race produced.
+ * partially applied transaction shows up regardless of which response won.
  */
 async function expectInventoryInvariant(eventId: string) {
   const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId } });
@@ -82,57 +83,6 @@ async function expectInventoryInvariant(eventId: string) {
   return event;
 }
 
-/** Distinct backend PIDs prove the two requests cannot share one connection. */
-async function expectIndependentConnections(
-  firstDb: TestPrismaClient,
-  secondDb: TestPrismaClient,
-) {
-  const [first] = await firstDb.$queryRaw<Array<{ pid: number }>>`
-    SELECT pg_backend_pid() AS pid
-  `;
-  const [second] = await secondDb.$queryRaw<Array<{ pid: number }>>`
-    SELECT pg_backend_pid() AS pid
-  `;
-
-  expect(first?.pid).not.toBe(second?.pid);
-}
-
-/**
- * Wait until some session is blocked on a lock.
- *
- * A queued lock only appears in pg_locks while the statement waits, so seeing
- * a non-granted lock is evidence that the request reached the database and is
- * contending instead of merely being slow to start.
- */
-async function waitForBlockedLock(
-  db: TestPrismaClient,
-  budgetMs = 2_000,
-): Promise<void> {
-  const deadline = Date.now() + budgetMs;
-
-  while (Date.now() < deadline) {
-    const [row] = await db.$queryRaw<Array<{ waiting: number }>>`
-      SELECT count(*)::int AS waiting FROM pg_locks WHERE NOT granted
-    `;
-
-    if ((row?.waiting ?? 0) >= 1) {
-      return;
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-
-  throw new Error("no session reported a waiting lock within the poll budget");
-}
-
-/** Wait until a computed instant so the hold tracks the event, not a guess. */
-async function waitUntil(instantMs: number): Promise<void> {
-  while (Date.now() < instantMs) {
-    const remaining = Math.max(1, instantMs - Date.now());
-    await new Promise((resolve) => setTimeout(resolve, Math.min(20, remaining)));
-  }
-}
-
 describe("POST /api/events/:id/book concurrency", () => {
   it("lets exactly one of two users win the last seat", async () => {
     const firstUser = await createSessionFixture("USER");
@@ -143,40 +93,57 @@ describe("POST /api/events/:id/book concurrency", () => {
     });
     const firstDb = createPrismaClient();
     const secondDb = createPrismaClient();
+    const holder = createPrismaClient();
 
     try {
       await expectIndependentConnections(firstDb, secondDb);
 
-      const responses = await Promise.all([
-        book(
-          event.id,
-          { tickets: 1 },
-          firstUser.token,
-          createApp({ prisma: firstDb }),
-        ),
-        book(
-          event.id,
-          { tickets: 1 },
-          secondUser.token,
-          createApp({ prisma: secondDb }),
-        ),
-      ]);
+      // Queue both buyers behind the row lock so the race is proven, not
+      // assumed from two promises that could have run one after the other.
+      const lock = await holdEventLock(holder, event.id);
 
-      // The row lock lets one sale through; the other then sees zero seats.
-      const statuses = responses
-        .map((response) => response.status)
-        .sort((left, right) => left - right);
-      expect(statuses).toEqual([201, 409]);
+      try {
+        const responses = Promise.all([
+          book(
+            event.id,
+            { tickets: 1 },
+            firstUser.token,
+            createApp({ prisma: firstDb }),
+          ),
+          book(
+            event.id,
+            { tickets: 1 },
+            secondUser.token,
+            createApp({ prisma: secondDb }),
+          ),
+        ]);
 
-      const conflict = responses.find((response) => response.status === 409);
-      expect(conflict?.body).toEqual({
-        error: {
-          code: "INSUFFICIENT_SEATS",
-          message: "Not enough seats available.",
-        },
-      });
+        await waitForBlockedRequests(prisma, lock.holderPid, 2);
+        lock.release();
+
+        const [first, second] = await responses;
+
+        // One sale lands; the other re-reads under the lock and finds no seat.
+        const statuses = [first.status, second.status].sort((left, right) => left - right);
+        expect(statuses).toEqual([201, 409]);
+
+        const conflict = [first, second].find((response) => response.status === 409);
+        expect(conflict?.body).toEqual({
+          error: {
+            code: "INSUFFICIENT_SEATS",
+            message: "Not enough seats available.",
+          },
+        });
+      } finally {
+        lock.release();
+        await lock.transaction.catch(() => undefined);
+      }
     } finally {
-      await Promise.all([firstDb.$disconnect(), secondDb.$disconnect()]);
+      await Promise.all([
+        firstDb.$disconnect(),
+        secondDb.$disconnect(),
+        holder.$disconnect(),
+      ]);
     }
 
     const stored = await expectInventoryInvariant(event.id);
@@ -188,96 +155,72 @@ describe("POST /api/events/:id/book concurrency", () => {
     "rejects a booking that waits on the lock until the event starts",
     async () => {
       const { token } = await createSessionFixture("USER");
-      // Short lead time is the point: the request queues while the event is
-      // still upcoming and must lose eligibility by the time it reads the
-      // clock after the lock is released.
-      const startsAt = new Date(Date.now() + 1_500);
+      // The lead time is the point: the request queues while the event is still
+      // upcoming and must lose eligibility by the time it reads the clock.
+      const startsAt = new Date(Date.now() + 2_000);
       const event = await seedEvent(startsAt, { capacity: 5, seatsAvailable: 5 });
-      const locker = createPrismaClient();
       const bookerDb = createPrismaClient();
-      const observer = createPrismaClient();
-
-      // Declared before the try so a failure can always release the row lock
-      // instead of leaving the socket waiting for the transaction timeout.
-      let releaseLock: () => void = () => undefined;
-      let holdingTransaction: Promise<unknown> | undefined;
+      const holder = createPrismaClient();
 
       try {
-        let announceLocked: () => void = () => undefined;
-        const lockHeld = new Promise<void>((resolve) => {
-          announceLocked = resolve;
-        });
-        const release = new Promise<void>((resolve) => {
-          releaseLock = resolve;
-        });
+        const lock = await holdEventLock(holder, event.id);
 
-        holdingTransaction = locker.$transaction(async (tx) => {
-          // Same row and lock mode the booking path uses, held until released.
-          await tx.$queryRaw`SELECT id FROM "Event" WHERE id = ${event.id}::uuid FOR UPDATE`;
-          announceLocked();
-          await release;
-        });
+        try {
+          let bookingResponse: request.Response | undefined;
+          let bookingError: unknown;
+          const bookingDone = book(
+            event.id,
+            { tickets: 1 },
+            token,
+            createApp({ prisma: bookerDb }),
+          ).then(
+            (response) => {
+              bookingResponse = response;
+            },
+            (error: unknown) => {
+              bookingError = error;
+            },
+          );
 
-        await lockHeld;
+          // Prove the request is waiting on this row, while the event is still
+          // upcoming; otherwise the 409 would only prove the event had started
+          // before the request arrived.
+          await waitForBlockedRequests(prisma, lock.holderPid, 1);
+          const blockedAt = await readDatabaseClock(prisma);
+          if (blockedAt.getTime() >= startsAt.getTime()) {
+            throw new Error("test lost its pre-start window before the request queued");
+          }
 
-        // Start the request without awaiting it, so it queues on the lock.
-        // Both callbacks are attached now, so a rejection cannot surface as an
-        // unhandled rejection while the test is still polling.
-        let bookingResponse: ApiResponse | undefined;
-        let bookingError: unknown;
-        const bookingDone = book(
-          event.id,
-          { tickets: 1 },
-          token,
-          createApp({ prisma: bookerDb }),
-        ).then(
-          (response) => {
-            bookingResponse = response;
-          },
-          (error: unknown) => {
-            bookingError = error;
-          },
-        );
+          // Wait on the database clock, the same clock the service uses.
+          await waitForDatabaseClock(prisma, startsAt.getTime() + 50);
+          lock.release();
+          await bookingDone;
 
-        // Prove the request is actually waiting on the row lock.
-        await waitForBlockedLock(observer);
+          if (bookingError) {
+            throw bookingError;
+          }
 
-        // Wait for the start instant rather than sleeping a guessed duration;
-        // stays well inside Prisma's 5 s interactive transaction timeout.
-        await waitUntil(startsAt.getTime() + 50);
-
-        releaseLock();
-        await holdingTransaction;
-        await bookingDone;
-
-        if (bookingError) {
-          throw bookingError;
+          expect(bookingResponse?.status).toBe(409);
+          expect(bookingResponse?.body).toEqual({
+            error: {
+              code: "EVENT_ALREADY_STARTED",
+              message: "Started events cannot be booked.",
+            },
+          });
+        } finally {
+          lock.release();
+          await lock.transaction.catch(() => undefined);
         }
-
-        expect(bookingResponse?.status).toBe(409);
-        expect(bookingResponse?.body).toEqual({
-          error: {
-            code: "EVENT_ALREADY_STARTED",
-            message: "Started events cannot be booked.",
-          },
-        });
       } finally {
-        // Idempotent: resolving an already-released promise is a no-op.
-        releaseLock();
-        await holdingTransaction?.catch(() => undefined);
-        await Promise.all([
-          locker.$disconnect(),
-          bookerDb.$disconnect(),
-          observer.$disconnect(),
-        ]);
+        await Promise.all([bookerDb.$disconnect(), holder.$disconnect()]);
       }
 
       const stored = await expectInventoryInvariant(event.id);
       expect(stored.seatsAvailable).toBe(5);
       expect(await prisma.booking.count({ where: { eventId: event.id } })).toBe(0);
     },
-    // The test spans a real start instant plus lock polling; the default 5 s
-    // per-test budget leaves too little room on a slow machine.
+    // A real start instant plus lock polling; the default per-test budget is
+    // too tight, and the lock hold must stay well under Prisma's 5 s timeout.
     20_000,
   );
 
@@ -290,26 +233,49 @@ describe("POST /api/events/:id/book concurrency", () => {
     });
     const bookingDb = createPrismaClient();
     const adminDb = createPrismaClient();
+    const holder = createPrismaClient();
 
     try {
       await expectIndependentConnections(bookingDb, adminDb);
 
-      const [booking, addition] = await Promise.all([
-        book(
-          event.id,
-          { tickets: 2 },
-          userToken,
-          createApp({ prisma: bookingDb }),
-        ),
-        addSeats(event.id, { seats: 5 }, adminToken, createApp({ prisma: adminDb })),
-      ]);
+      const lock = await holdEventLock(holder, event.id);
 
-      // Both operations are additive to different counters, so order must not
-      // matter and neither may lose the other's write.
-      expect(booking.status).toBe(201);
-      expect(addition.status).toBe(200);
+      try {
+        const responses = Promise.all([
+          book(
+            event.id,
+            { tickets: 2 },
+            userToken,
+            createApp({ prisma: bookingDb }),
+          ),
+          addSeats(
+            event.id,
+            { seats: 5 },
+            adminToken,
+            createApp({ prisma: adminDb }),
+          ),
+        ]);
+
+        await waitForBlockedRequests(prisma, lock.holderPid, 2);
+        lock.release();
+
+        const [booking, addition] = await responses;
+
+        // Both operations need the same row, so the lock decides the order and
+        // neither may lose the other's write.
+        expect(booking.status).toBe(201);
+        expect(addition.status).toBe(200);
+        expect(booking.body.booking.totalPriceMinor).toBe("99900");
+      } finally {
+        lock.release();
+        await lock.transaction.catch(() => undefined);
+      }
     } finally {
-      await Promise.all([bookingDb.$disconnect(), adminDb.$disconnect()]);
+      await Promise.all([
+        bookingDb.$disconnect(),
+        adminDb.$disconnect(),
+        holder.$disconnect(),
+      ]);
     }
 
     const stored = await expectInventoryInvariant(event.id);
@@ -320,56 +286,77 @@ describe("POST /api/events/:id/book concurrency", () => {
     const bookings = await prisma.booking.findMany({ where: { eventId: event.id } });
     expect(bookings).toHaveLength(1);
     expect(bookings[0]?.ticketCount).toBe(2);
+    expect(bookings[0]?.unitPriceMinor).toBe(49950);
   });
 
   it("serializes booking against archival", async () => {
     const { token: userToken } = await createSessionFixture("USER");
     const { token: adminToken } = await createSessionFixture("ADMIN");
+    // Enough seats that the only possible booking failure is archival.
     const event = await seedEvent(future(2 * HOUR_MS), {
       capacity: 5,
       seatsAvailable: 5,
     });
     const bookingDb = createPrismaClient();
     const adminDb = createPrismaClient();
+    const holder = createPrismaClient();
 
     let bookingFirst = false;
 
     try {
       await expectIndependentConnections(bookingDb, adminDb);
 
-      const [booking, deletion] = await Promise.all([
-        book(
-          event.id,
-          { tickets: 2 },
-          userToken,
-          createApp({ prisma: bookingDb }),
-        ),
-        deleteEvent(event.id, adminToken, createApp({ prisma: adminDb })),
-      ]);
+      const lock = await holdEventLock(holder, event.id);
 
-      // The row lock allows exactly two serial orders: the sale lands first and
-      // archival refuses, or archival lands first and the sale sees a gone row.
-      expect([
-        [201, 409],
-        [404, 204],
-      ]).toContainEqual([booking.status, deletion.status]);
+      try {
+        const responses = Promise.all([
+          book(
+            event.id,
+            { tickets: 2 },
+            userToken,
+            createApp({ prisma: bookingDb }),
+          ),
+          deleteEvent(event.id, adminToken, createApp({ prisma: adminDb })),
+        ]);
 
-      bookingFirst = booking.status === 201;
+        await waitForBlockedRequests(prisma, lock.holderPid, 2);
+        lock.release();
 
-      if (bookingFirst) {
-        expect(deletion.body).toEqual({
-          error: {
-            code: "EVENT_HAS_CONFIRMED_BOOKINGS",
-            message: "Events with confirmed bookings cannot be archived.",
-          },
-        });
-      } else {
-        expect(booking.body).toEqual({
-          error: { code: "NOT_FOUND", message: "Event not found." },
-        });
+        const [booking, deletion] = await responses;
+
+        // The shared row lock allows exactly two serial orders: the sale lands
+        // first and archival refuses, or archival lands first and the sale sees
+        // a gone row.
+        expect([
+          [201, 409],
+          [404, 204],
+        ]).toContainEqual([booking.status, deletion.status]);
+
+        bookingFirst = booking.status === 201;
+
+        if (bookingFirst) {
+          expect(deletion.body).toEqual({
+            error: {
+              code: "EVENT_HAS_CONFIRMED_BOOKINGS",
+              message: "Events with confirmed bookings cannot be archived.",
+            },
+          });
+        } else {
+          expect(deletion.text).toBe("");
+          expect(booking.body).toEqual({
+            error: { code: "NOT_FOUND", message: "Event not found." },
+          });
+        }
+      } finally {
+        lock.release();
+        await lock.transaction.catch(() => undefined);
       }
     } finally {
-      await Promise.all([bookingDb.$disconnect(), adminDb.$disconnect()]);
+      await Promise.all([
+        bookingDb.$disconnect(),
+        adminDb.$disconnect(),
+        holder.$disconnect(),
+      ]);
     }
 
     const stored = await expectInventoryInvariant(event.id);

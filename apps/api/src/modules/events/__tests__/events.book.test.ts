@@ -177,6 +177,10 @@ describe("POST /api/events/:id/book", () => {
       body: { tickets: 2_147_483_648 },
     },
     {
+      label: "the legacy ticketCount field",
+      body: { ticketCount: 2 },
+    },
+    {
       label: "client-supplied status",
       body: { tickets: 1, status: "CANCELLED" },
     },
