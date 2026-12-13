@@ -10,6 +10,9 @@ treated as production code or as current product copy.
 | `even-desin.html` | The same prototype with the default route on the event detail view (`Event details and map`). |
 | `inst.md` | Written design and wiring instructions: Eventra tokens, layout rules, and the UI-to-API mapping used to build the frontend. |
 
+The demo was first generated with Claude, then fully customized with ChatGPT
+6.2 Sol; `inst.md` is the written brief that came out of that pass.
+
 The two HTML files are near-identical exports that differ only in title and
 default route. The filenames preserve the originals, including their spelling.
 

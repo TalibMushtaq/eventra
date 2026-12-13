@@ -1,3 +1,9 @@
+## [2026-12-13] - Record the design demo's authorship
+**What changed:** Added a provenance line to `temp/README.md` stating that the Turnstile demo was first generated with Claude and then fully customized with ChatGPT 6.2 Sol, with `inst.md` as the written brief produced by that pass.
+**Why:** The exports are kept for provenance, so who and what produced them belongs next to the files rather than in commit archaeology.
+**Impact:** Documentation only; no source, configuration or test changed, and no suite was affected.
+**Follow-ups:** None.
+
 ## [2026-12-13] - Add the fourth AI transcript
 **What changed:** Added `prompts/04-booking-history-and-admin-management.md`, the original OpenCode export covering the frontend booking history and cancellation, the admin dashboard with create/edit, add seats and archive, the Playwright verification against the live API, and the Phase 15 commits. Indexed it in the `prompts/readme.md` session table and switched that table to unpadded pipes so one long scope cell no longer sets the width of every row.
 **Why:** `prompts/` is the assessment's chronological record of AI-assisted development, and its index must list every exported session.
