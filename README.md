@@ -123,6 +123,13 @@ the guard can verify that client's host.
   `409 EVENT_ALREADY_STARTED`, and rescheduling after a confirmed booking
   returns `409 EVENT_HAS_CONFIRMED_BOOKINGS`. The lock, read, and write share
   one transaction, with a parameterized `SELECT … FOR UPDATE` taken first.
+- `POST /api/events/:id/add-seats` — admin-only, body `{ seats }` with a
+  positive integer. Capacity and availability increase by the same amount
+  inside the locked transaction, so confirmed bookings are untouched. Missing
+  or archived events return `404`, started events return
+  `409 EVENT_ALREADY_STARTED`, and an addition that would pass PostgreSQL's
+  integer range returns `409 SEAT_CAPACITY_OVERFLOW`. Responds `200
+  { event }`.
 
 Authentication middleware validates the `session` cookie, loads the current
 user role from the database, and attaches `{ userId, role, sessionId }` to

@@ -50,7 +50,7 @@
 ### 05. Event Management
 
 - [x] Update events (admin)
-- [ ] Add available seats (admin)
+- [x] Add available seats (admin)
 - [ ] Archive events (admin)
 - [ ] Enforce inventory and booking constraints
 - [ ] Verify authorization and concurrent operations

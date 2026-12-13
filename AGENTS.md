@@ -64,8 +64,9 @@
 
 ## Events
 
-- `POST /api/events` and `PUT /api/events/:id` require `ADMIN`;
-  `GET /api/events` requires any session.
+- `POST /api/events`, `PUT /api/events/:id`, and
+  `POST /api/events/:id/add-seats` require `ADMIN`; `GET /api/events` requires
+  any session.
 - `eventCode` is canonicalized to trimmed uppercase in `@app/contracts` and a
   database check enforces the same form. Uniqueness is global, so archived rows
   keep their code reserved. Translate Prisma `P2002` in the repository and
@@ -83,6 +84,11 @@
 - Updates take a parameterized `SELECT id FROM "Event" WHERE id = $1 FOR UPDATE`
   inside a transaction before reading state. Future booking code must use the
   same lock and must not read mutable state before acquiring it.
+- `POST /api/events/:id/add-seats` accepts `{ seats }` as a positive integer
+  and increments `capacity` and `seatsAvailable` together under the same lock,
+  after re-reading the event. Refuse missing, archived, or started events, and
+  return `409 SEAT_CAPACITY_OVERFLOW` when `capacity + seats` would exceed
+  `POSTGRES_INTEGER_MAX`. Never set the counters from client-supplied values.
 - `startsAt` must be an ISO timestamp with an explicit offset. Integer inputs
   are bounded to PostgreSQL's `INTEGER` range at the contract boundary.
 - Listing returns `{ events: [...] }`, filters `deletedAt IS NULL` and
