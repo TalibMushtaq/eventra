@@ -1,5 +1,5 @@
 import request from "supertest";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../../../app.js";
 import { createPrismaClient, disconnectPrisma, prisma } from "../../../prisma.js";
 import { resetDatabase } from "../../../../tests/database.js";
@@ -229,6 +229,22 @@ describe("POST /api/events/:id/add-seats", () => {
 
     const stored = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
     expect(stored.capacity).toBe(10);
+  });
+
+  it("judges the start instant with the database clock", async () => {
+    const { token } = await createSessionFixture("ADMIN");
+    const event = await seedEvent(future(HOUR_MS), { capacity: 5, seatsAvailable: 5 });
+    // The app clock is two hours ahead; the event is still upcoming in the DB.
+    const spy = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 2 * HOUR_MS);
+
+    try {
+      const response = await addSeats(event.id, { seats: 1 }, token);
+
+      expect(response.status).toBe(200);
+      expect(response.body.event.capacity).toBe(6);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("rejects an event that has already started", async () => {

@@ -1,5 +1,5 @@
 import request from "supertest";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../../../app.js";
 import { createPrismaClient, disconnectPrisma, prisma } from "../../../prisma.js";
 import { resetDatabase } from "../../../../tests/database.js";
@@ -239,6 +239,26 @@ describe("PUT /api/events/:id", () => {
 
     const stored = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
     expect(stored.eventCode).toBe("ARCHIVED");
+  });
+
+  it("judges reopening with the database clock", async () => {
+    const { token } = await createSessionFixture("ADMIN");
+    const event = await seedEvent(future(-HOUR_MS), { eventCode: "DB-CLOCK" });
+    // The app clock is two hours behind; the event has still started in the DB.
+    const spy = vi.spyOn(Date, "now").mockReturnValue(Date.now() - 2 * HOUR_MS);
+
+    try {
+      const response = await putEvent(
+        event.id,
+        { ...editable, startsAt: future(HOUR_MS).toISOString() },
+        token,
+      );
+
+      expect(response.status).toBe(409);
+      expect(response.body.error.code).toBe("EVENT_ALREADY_STARTED");
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("rejects reopening a started event", async () => {
