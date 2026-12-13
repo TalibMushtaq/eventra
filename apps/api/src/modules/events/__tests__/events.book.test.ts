@@ -130,7 +130,7 @@ describe("POST /api/events/:id/book", () => {
 
     const confirmed = await prisma.booking.aggregate({
       where: { eventId: event.id, status: "CONFIRMED" },
-      _sum: { tickets: true },
+      _sum: { ticketCount: true },
     });
     // Inventory invariant: capacity = availability + confirmed ticket counts.
     expect(stored.capacity).toBe(
