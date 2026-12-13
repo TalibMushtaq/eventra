@@ -14,9 +14,9 @@ import {
 import { seedBooking } from "../../../../tests/booking-fixture.js";
 import { seedEvent } from "../../../../tests/event-fixture.js";
 import { createSessionFixture } from "../../../../tests/session-fixture.js";
-import type { EventQueries } from "../../events/events.repository.js";
 import {
   createBookingsRepository,
+  type BookingTransaction,
   type BookingsRepository,
 } from "../bookings.repository.js";
 import { createBookingsService } from "../bookings.service.js";
@@ -87,16 +87,6 @@ async function expectInventoryInvariant(eventId: string) {
   return event;
 }
 
-/** The cancellation transaction shape; typed locally until the repository lands. */
-type CancelBookingQueries = Record<string, unknown> & {
-  restoreSeats(eventId: string, ticketCount: number): Promise<unknown>;
-};
-
-interface CancelTransactionClient {
-  bookings: CancelBookingQueries;
-  events: EventQueries;
-}
-
 /**
  * Wrap the real repository so seat restoration fails after the status update.
  *
@@ -107,18 +97,12 @@ interface CancelTransactionClient {
 function createRepositoryWithFailingSeatRestore(): BookingsRepository {
   const base = createBookingsRepository(prisma);
 
-  // The future repository exports transaction(); type the seam defensively
-  // until that shape exists so the test can specify it first.
-  const transactional = base as unknown as {
-    transaction<T>(work: (tx: CancelTransactionClient) => Promise<T>): Promise<T>;
-  };
-
   return {
     ...base,
     async transaction<T>(
-      work: (tx: CancelTransactionClient) => Promise<T>,
+      work: (tx: BookingTransaction) => Promise<T>,
     ): Promise<T> {
-      return transactional.transaction((tx) =>
+      return base.transaction((tx) =>
         work({
           ...tx,
           bookings: {
@@ -130,13 +114,8 @@ function createRepositoryWithFailingSeatRestore(): BookingsRepository {
         }),
       );
     },
-  } as unknown as BookingsRepository;
+  };
 }
-
-/** The service method lands with the implementation; type it here until then. */
-type CancelService = ReturnType<typeof createBookingsService> & {
-  cancelBooking(bookingId: string, userId: string): Promise<unknown>;
-};
 
 describe("POST /api/bookings/:id/cancel", () => {
   it("cancels the owner's confirmed booking and restores its seats", async () => {
@@ -507,7 +486,7 @@ describe("POST /api/bookings/:id/cancel", () => {
 
     const service = createBookingsService(
       createRepositoryWithFailingSeatRestore(),
-    ) as unknown as CancelService;
+    );
 
     await expect(
       service.cancelBooking(booking.id, user.user.id),
@@ -527,4 +506,145 @@ describe("POST /api/bookings/:id/cancel", () => {
     expect(storedEvent.seatsAvailable).toBe(3);
     expect(storedEvent.capacity).toBe(5);
   });
+  it("rejects a malformed booking id", async () => {
+    const { token } = await createSessionFixture("USER");
+
+    const response = await cancel("not-a-uuid", token);
+
+    expectApiError(response, 400, "VALIDATION_ERROR", "Invalid request payload.");
+  });
+
+  it("restores exactly the sold tickets when other sales remain", async () => {
+    const owner = await createSessionFixture("USER");
+    const other = await createSessionFixture("USER");
+    // capacity 10, two sales: 5 by another user and 2 by the owner.
+    const event = await seedEvent(future(48 * HOUR_MS), {
+      capacity: 10,
+      seatsAvailable: 3,
+    });
+    await seedBooking(event.id, {
+      userId: other.user.id,
+      ticketCount: 5,
+      bookedAt: future(-2 * HOUR_MS),
+    });
+    const booking = await seedBooking(event.id, {
+      userId: owner.user.id,
+      ticketCount: 2,
+      bookedAt: future(-HOUR_MS),
+    });
+
+    const response = await cancel(booking.id, owner.token);
+
+    expect(response.status).toBe(200);
+    const stored = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
+    // A double restoration would leave 7 and only the invariant would notice.
+    expect(stored.seatsAvailable).toBe(5);
+    await expectInventoryInvariant(event.id);
+  });
+
+  it("prefers ownership over status for a foreign booking", async () => {
+    const owner = await createSessionFixture("USER");
+    const stranger = await createSessionFixture("USER");
+    const event = await seedEvent(future(HOUR_MS), { capacity: 5, seatsAvailable: 5 });
+    const booking = await seedBooking(event.id, {
+      userId: owner.user.id,
+      status: "CANCELLED",
+    });
+
+    const response = await cancel(booking.id, stranger.token);
+
+    expectApiError(
+      response,
+      403,
+      "FORBIDDEN",
+      "You can only cancel your own bookings.",
+    );
+    const stored = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
+    expect(stored.status).toBe("CANCELLED");
+  });
+
+  it("cancels two different bookings concurrently", async () => {
+    const first = await createSessionFixture("USER");
+    const second = await createSessionFixture("USER");
+    const event = await seedEvent(future(HOUR_MS), {
+      capacity: 4,
+      seatsAvailable: 0,
+    });
+    const firstBooking = await seedBooking(event.id, {
+      userId: first.user.id,
+      ticketCount: 2,
+      bookedAt: future(-2 * HOUR_MS),
+    });
+    const secondBooking = await seedBooking(event.id, {
+      userId: second.user.id,
+      ticketCount: 2,
+      bookedAt: future(-HOUR_MS),
+    });
+    const firstDb = createPrismaClient();
+    const secondDb = createPrismaClient();
+    const holder = createPrismaClient();
+
+    try {
+      await expectIndependentConnections(firstDb, secondDb);
+      const lock = await holdEventLock(holder, event.id);
+
+      try {
+        const responses = Promise.all([
+          cancel(firstBooking.id, first.token, createApp({ prisma: firstDb })),
+          cancel(secondBooking.id, second.token, createApp({ prisma: secondDb })),
+        ]);
+
+        await waitForBlockedRequests(prisma, lock.holderPid, 2);
+        lock.release();
+
+        const [firstResponse, secondResponse] = await responses;
+        expect([firstResponse.status, secondResponse.status]).toEqual([200, 200]);
+      } finally {
+        lock.release();
+        await lock.transaction.catch(() => undefined);
+      }
+    } finally {
+      await Promise.all([
+        firstDb.$disconnect(),
+        secondDb.$disconnect(),
+        holder.$disconnect(),
+      ]);
+    }
+
+    const stored = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
+    expect(stored.seatsAvailable).toBe(4);
+    await expectInventoryInvariant(event.id);
+  });
+
+  it("fails loudly when the conditional update affects no row", async () => {
+    const { user } = await createSessionFixture("USER");
+    const event = await seedEvent(future(HOUR_MS), {
+      capacity: 5,
+      seatsAvailable: 3,
+    });
+    const booking = await seedBooking(event.id, {
+      userId: user.id,
+      ticketCount: 2,
+    });
+    const base = createBookingsRepository(prisma);
+    const repository: BookingsRepository = {
+      ...base,
+      transaction: (work) =>
+        base.transaction((tx) =>
+          work({
+            ...tx,
+            bookings: { ...tx.bookings, cancelConfirmedBooking: async () => 0 },
+          }),
+        ),
+    };
+
+    const service = createBookingsService(repository);
+
+    // Unreachable under the locks; it must surface as an unexpected failure,
+    // never as a user-facing conflict.
+    await expect(service.cancelBooking(booking.id, user.id)).rejects.toThrow(
+      "Booking status changed before cancellation.",
+    );
+  });
+
 });
