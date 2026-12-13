@@ -37,6 +37,21 @@ function addSeats(
   return agent.send(body as object);
 }
 
+async function expectIndependentConnections(
+  firstDb: ReturnType<typeof createPrismaClient>,
+  secondDb: ReturnType<typeof createPrismaClient>,
+) {
+  const [first] = await firstDb.$queryRaw<Array<{ pid: number }>>`
+    SELECT pg_backend_pid() AS pid
+  `;
+  const [second] = await secondDb.$queryRaw<Array<{ pid: number }>>`
+    SELECT pg_backend_pid() AS pid
+  `;
+
+  // Distinct backend PIDs prove the race does not share one connection.
+  expect(first?.pid).not.toBe(second?.pid);
+}
+
 function expectValidationError(response: { status: number; body: unknown }) {
   expect(response.status).toBe(400);
   expect(response.body).toEqual({
@@ -241,6 +256,8 @@ describe("POST /api/events/:id/add-seats", () => {
     const secondDb = createPrismaClient();
 
     try {
+      await expectIndependentConnections(firstDb, secondDb);
+
       const responses = await Promise.all([
         addSeats(event.id, { seats: 3 }, token, createApp({ prisma: firstDb })),
         addSeats(event.id, { seats: 4 }, token, createApp({ prisma: secondDb })),
@@ -266,6 +283,8 @@ describe("POST /api/events/:id/add-seats", () => {
     const secondDb = createPrismaClient();
 
     try {
+      await expectIndependentConnections(firstDb, secondDb);
+
       const responses = await Promise.all([
         addSeats(event.id, { seats: 4 }, token, createApp({ prisma: firstDb })),
         addSeats(event.id, { seats: 4 }, token, createApp({ prisma: secondDb })),
