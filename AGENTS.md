@@ -139,6 +139,12 @@
   `cancelledAt`, and restores the stored `ticketCount` to `seatsAvailable`.
   Capacity and stored prices are never changed. This lock order is the only
   order cancellations may use.
+- Error precedence is deliberate: a foreign booking returns `403` before any
+  status check, and a booking whose event is archived or missing returns the
+  event `404` before booking checks. Do not reorder these.
+- `restoreSeats` lives on the bookings facade because it is the cancellation
+  write. It increments only `seatsAvailable`; never assign `capacity` or the
+  stored prices to "repair" an inconsistent row.
 
 ## API errors
 

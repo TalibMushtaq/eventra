@@ -174,7 +174,8 @@ the guard can verify that client's host.
   a second cancellation `409 BOOKING_ALREADY_CANCELLED`, and a started event
   `409 EVENT_ALREADY_STARTED`. One `READ COMMITTED` transaction locks the event
   row before the booking row, re-checks eligibility with `clock_timestamp()`,
-  and requires exactly one updated booking.
+  and requires exactly one updated booking. Responds `200 { booking }` with the
+  cancelled state; `cancelledAt` stays internal.
 
 Authentication middleware validates the `session` cookie, loads the current
 user role from the database, and attaches `{ userId, role, sessionId }` to

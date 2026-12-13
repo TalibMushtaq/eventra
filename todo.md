@@ -76,7 +76,7 @@
 - [x] Verify transaction rollback and inventory consistency
 
 ### 08. Booking History and Cancellation — complete
-> Verified 2026-12-13: history is owner-scoped with stored snapshots and current event metadata; cancellation locks event then booking in one READ COMMITTED transaction, restores seats exactly once, and passes simultaneous, late-window, and rollback tests. 277 API tests pass uncached; typecheck and build pass.
+> Verified 2026-12-13: history is owner-scoped with stored snapshots and current event metadata; cancellation locks event then booking in one READ COMMITTED transaction, restores seats exactly once, and passes simultaneous, late-window, and rollback tests. 282 API tests pass uncached; typecheck and build pass.
 
 - [x] Retrieve personal booking history
 - [x] Implement booking cancellation
