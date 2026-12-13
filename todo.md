@@ -75,13 +75,14 @@
 - [x] Prevent concurrent overbooking
 - [x] Verify transaction rollback and inventory consistency
 
-### 08. Booking History and Cancellation
+### 08. Booking History and Cancellation — complete
+> Verified 2026-12-13: history is owner-scoped with stored snapshots and current event metadata; cancellation locks event then booking in one READ COMMITTED transaction, restores seats exactly once, and passes simultaneous, late-window, and rollback tests. 277 API tests pass uncached; typecheck and build pass.
 
 - [x] Retrieve personal booking history
-- [ ] Implement booking cancellation
-- [ ] Enforce ownership and cancellation eligibility
-- [ ] Restore available seats transactionally
-- [ ] Verify concurrent cancellation and rollback behavior
+- [x] Implement booking cancellation
+- [x] Enforce ownership and cancellation eligibility
+- [x] Restore available seats transactionally
+- [x] Verify concurrent cancellation and rollback behavior
 
 ### 09. Backend Verification
 

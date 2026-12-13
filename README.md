@@ -167,6 +167,14 @@ the guard can verify that client's host.
   string) plus current event metadata — code, name, venue, category, start —
   so historical purchases stay readable after the event leaves discovery.
   Ordering is `bookedAt` descending, then `id` ascending.
+- `POST /api/bookings/:id/cancel` — the booking's owner only. Cancels a
+  `CONFIRMED` booking before its event starts, sets `cancelledAt`, and restores
+  the stored ticket count to `seatsAvailable`; capacity and the recorded prices
+  stay unchanged. Missing bookings return `404`, someone else's booking `403`,
+  a second cancellation `409 BOOKING_ALREADY_CANCELLED`, and a started event
+  `409 EVENT_ALREADY_STARTED`. One `READ COMMITTED` transaction locks the event
+  row before the booking row, re-checks eligibility with `clock_timestamp()`,
+  and requires exactly one updated booking.
 
 Authentication middleware validates the `session` cookie, loads the current
 user role from the database, and attaches `{ userId, role, sessionId }` to
@@ -195,8 +203,8 @@ wiring), `controllers` (validation and HTTP responses), `services` (business
 rules and transaction orchestration), and `repositories` (Prisma queries).
 Layers are plain functions built by small factories, with dependencies passed
 explicitly. Auth, admin event creation, updates, seat additions, archiving,
-upcoming-event listing, search, ticket booking, and personal booking history
-are implemented; cancellation is a route-only placeholder.
+upcoming-event listing, search, ticket booking, personal booking history, and
+cancellation are implemented.
 
 ## Shared contracts
 

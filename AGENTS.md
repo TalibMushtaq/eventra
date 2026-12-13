@@ -128,11 +128,17 @@
 - History exposes the booking's stored `unitPriceMinor` and `totalPriceMinor`
   (decimal string) together with current event metadata; never the event's
   current price.
-- Booking creation stays in the events module until cancellation lands: the
-  transaction is event-owned (`findLockedActiveEvent` → clock → decrement →
-  insert), and moving only the insert would split the lock from the write.
-  Cancellation will need a shared event-lock primitive before booking writes
-  move.
+- Booking creation stays in the events module: the transaction is event-owned
+  (`findLockedActiveEvent` → clock → decrement → insert), and the bookings
+  module composes the same event query facade for cancellation rather than
+  duplicating the lock.
+- `POST /api/bookings/:id/cancel` is owner-only and runs one transaction that
+  locks the event then the booking, re-reads both, checks ownership, status,
+  and `clock_timestamp()` eligibility (`startsAt <= now` is closed),
+  conditionally updates exactly one `CONFIRMED` row to `CANCELLED` with
+  `cancelledAt`, and restores the stored `ticketCount` to `seatsAvailable`.
+  Capacity and stored prices are never changed. This lock order is the only
+  order cancellations may use.
 
 ## API errors
 
