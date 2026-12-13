@@ -3,7 +3,6 @@ import type { Booking, Event } from "@prisma/client";
 import {
   EventAlreadyStartedError,
   EventHasConfirmedBookingsError,
-  EventNotFoundError,
   InsufficientSeatsError,
   SeatCapacityOverflowError,
 } from "./events.errors.js";
@@ -20,19 +19,9 @@ function withLockedEvent<T>(
   eventId: string,
   work: (event: Event, tx: EventQueries) => Promise<T>,
 ): Promise<T> {
-  return eventsRepository.transaction(async (tx) => {
-    await tx.lockEventForUpdate(eventId);
-
-    const event = await tx.findEventById(eventId);
-
-    // Archived rows are treated as gone: their codes stay reserved, but they
-    // are not addressable through the API.
-    if (!event || event.deletedAt !== null) {
-      throw new EventNotFoundError();
-    }
-
-    return work(event, tx);
-  });
+  return eventsRepository.transaction(async (tx) =>
+    work(await tx.findLockedActiveEvent(eventId), tx),
+  );
 }
 
 export function createEventsService(eventsRepository: EventsRepository) {
@@ -151,13 +140,7 @@ export function createEventsService(eventsRepository: EventsRepository) {
       return eventsRepository.transaction(async (tx) => {
         // Lock before reading so a concurrent sale or admin change queues, and
         // re-read mutable state only after the lock is held.
-        await tx.lockEventForUpdate(eventId);
-
-        const event = await tx.findEventById(eventId);
-
-        if (!event || event.deletedAt !== null) {
-          throw new EventNotFoundError();
-        }
+        const event = await tx.findLockedActiveEvent(eventId);
 
         // Database time after the lock: waiting counts against eligibility.
         const bookedAt = await tx.readDatabaseClock();

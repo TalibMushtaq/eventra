@@ -1,5 +1,5 @@
 import { Prisma, type Booking, type Event, type PrismaClient } from "@prisma/client";
-import { EventCodeInUseError } from "./events.errors.js";
+import { EventCodeInUseError, EventNotFoundError } from "./events.errors.js";
 
 type TransactionClient = Prisma.TransactionClient;
 
@@ -73,8 +73,24 @@ function createEventQueries(db: TransactionClient) {
       }
     },
 
-    async findEventById(id: string): Promise<Event | null> {
-      return db.event.findUnique({ where: { id } });
+    /**
+     * Lock the event row, then read it under the lock.
+     *
+     * The lock is taken before the read so concurrent mutations queue, and so
+     * future booking transactions contend on the same row. Archived rows are
+     * treated as gone: their codes stay reserved, but they are not addressable
+     * through the API.
+     */
+    async findLockedActiveEvent(id: string): Promise<Event> {
+      await db.$queryRaw`SELECT id FROM "Event" WHERE id = ${id}::uuid FOR UPDATE`;
+
+      const event = await db.event.findUnique({ where: { id } });
+
+      if (!event || event.deletedAt !== null) {
+        throw new EventNotFoundError();
+      }
+
+      return event;
     },
 
     async findUpcomingEvents(now: Date, filters: EventFilters = {}): Promise<Event[]> {
@@ -121,16 +137,6 @@ function createEventQueries(db: TransactionClient) {
         // Equal start instants fall back to id so paging and tests are stable.
         orderBy: [{ startsAt: "asc" }, { id: "asc" }],
       });
-    },
-
-    /**
-     * Lock the event row for the rest of the transaction.
-     *
-     * Parameterized, and taken before reading state, so concurrent mutations
-     * and future booking transactions serialize on the same row.
-     */
-    async lockEventForUpdate(id: string): Promise<void> {
-      await db.$queryRaw`SELECT id FROM "Event" WHERE id = ${id}::uuid FOR UPDATE`;
     },
 
     async countConfirmedBookings(eventId: string): Promise<number> {
