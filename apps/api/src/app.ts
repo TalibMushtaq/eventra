@@ -18,7 +18,10 @@ import {
   getSessionToken,
   shouldUseSecureCookies,
 } from "./modules/auth/session-cookie.js";
+import { createBookingsController } from "./modules/bookings/bookings.controller.js";
+import { createBookingsRepository } from "./modules/bookings/bookings.repository.js";
 import { createBookingsRouter } from "./modules/bookings/bookings.routes.js";
+import { createBookingsService } from "./modules/bookings/bookings.service.js";
 import { createEventsController } from "./modules/events/events.controller.js";
 import { createEventsRepository } from "./modules/events/events.repository.js";
 import { createEventsRouter } from "./modules/events/events.routes.js";
@@ -65,6 +68,9 @@ export function createApp(options: AppOptions = {}): Express {
   const eventsRepository = createEventsRepository(db);
   const eventsService = createEventsService(eventsRepository);
   const eventsController = createEventsController(eventsService);
+  const bookingsRepository = createBookingsRepository(db);
+  const bookingsService = createBookingsService(bookingsRepository);
+  const bookingsController = createBookingsController(bookingsService);
   const loginRateLimiter = createLoginRateLimiter({
     limit: env.LOGIN_RATE_LIMIT_MAX,
     windowMs: env.LOGIN_RATE_LIMIT_WINDOW_MS,
@@ -75,7 +81,7 @@ export function createApp(options: AppOptions = {}): Express {
     createAuthRouter(authController, loginRateLimiter, authenticationMiddleware),
   );
   app.use("/api/events", createEventsRouter(eventsController, authenticationMiddleware));
-  app.use("/api/bookings", createBookingsRouter());
+  app.use("/api/bookings", createBookingsRouter(bookingsController, authenticationMiddleware));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
